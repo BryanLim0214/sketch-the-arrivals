@@ -39,6 +39,7 @@ from dvs.bus import (
     recovered_neighbor_overhead_bytes,
 )
 from dvs.coordinator import Coordinator
+from dvs.evidence import EVIDENCE_VARIANTS, EvidenceController
 from dvs.shards import Shard
 
 REFRESH_POLICIES = frozenset({
@@ -47,6 +48,7 @@ REFRESH_POLICIES = frozenset({
     "recovered_neighbor",
     "ql",
     "ss",
+    "new_count",
 })
 
 ALTERNATIVE_POLICIES = frozenset({
@@ -65,7 +67,9 @@ REFERENCE_POLICIES = frozenset({
 # Backwards-compatible alias
 BOUND_POLICIES = REFERENCE_POLICIES
 
-ALL_POLICIES = REFRESH_POLICIES | ALTERNATIVE_POLICIES | REFERENCE_POLICIES
+EVIDENCE_POLICIES = frozenset(EVIDENCE_VARIANTS.keys())
+
+ALL_POLICIES = REFRESH_POLICIES | ALTERNATIVE_POLICIES | REFERENCE_POLICIES | EVIDENCE_POLICIES
 
 AGING_PER_EPOCH: float = 0.5
 STARVATION_CAP_EPOCHS: int = 8
@@ -107,6 +111,7 @@ class PolicyEpochDecision:
     extra_shards_per_query: Optional[Dict[int, List[int]]] = None
     num_extra_searches: int = 0
     num_pushed_vectors: int = 0
+    num_sketches_sent: int = 0
     overhead_bytes: int = 0
     num_forced_by_cap: int = 0
     effective_starvation_cap: int = 0
@@ -157,6 +162,12 @@ class PolicyController:
         self._online_extra_used: int = 0
         self._online_extra_shards_per_query: Dict[int, List[int]] = {}
 
+        self.evidence: Optional[EvidenceController] = None
+        if policy in EVIDENCE_POLICIES:
+            self.evidence = EvidenceController(
+                policy=policy, budget_bytes=self.budget_bytes, num_shards=self.num_shards, m=self.m
+            )
+
     def summaries_per_epoch(self, num_sample_queries: int = SAMPLE_QUERIES_COUNT) -> int:
         """Return k, the number of summaries this rule can send per epoch at budget B after its own overhead."""
         if self.policy == "always_fresh":
@@ -194,6 +205,9 @@ class PolicyController:
         shard_ids: np.ndarray,
     ) -> None:
         """Record newly inserted stream vectors (in arrival order) for push_vectors."""
+        if self.evidence is not None:
+            self.evidence.record_new_arrivals(vectors, doc_ids, shard_ids)
+            return
         if self.policy != "push_vectors":
             return
         for v, did, sid in zip(vectors, doc_ids, shard_ids):
@@ -466,6 +480,14 @@ class PolicyController:
         if self.policy in ("all_shards", "never_refresh", "oracle_routing"):
             return decision
 
+        if self.evidence is not None:
+            n_sent, _ = self.evidence.step_epoch(epoch=epoch, coordinator=coordinator, bus=bus)
+            if self.evidence.variant.payload == "sketch":
+                decision.num_sketches_sent = n_sent
+            else:
+                decision.num_pushed_vectors = n_sent
+            return decision
+
         if self.policy == "extra_search":
             if epoch_test_queries is None:
                 raise ValueError("epoch_test_queries must be provided for policy='extra_search'")
@@ -595,6 +617,11 @@ class PolicyController:
             raw_scores = coordinator.past_top_m_counts.astype(np.float64)
         elif self.policy == "ss":
             raw_scores = np.array([s.size for s in shards], dtype=np.float64)
+        elif self.policy == "new_count":
+            # v3: rank shards by unrefreshed new-vector count N_new(s) (no extra messages beyond
+            # the has-new-vectors bit every rule already uses; a 4-byte count is uncharged like
+            # data_change's score).
+            raw_scores = np.array([s.num_new_vectors for s in shards], dtype=np.float64)
         elif self.policy == "round_robin":
             raw_scores = np.zeros(self.num_shards, dtype=np.float64)
         else:

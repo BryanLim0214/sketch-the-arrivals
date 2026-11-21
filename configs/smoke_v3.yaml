@@ -1,0 +1,30 @@
+experiment: smoke_v3
+description: 'Tiny smoke run (S=8, 5 epochs, 2,000 vectors subset: 1,000 initial +
+  1,000 streamed)'
+initial_vectors_limit: 1000
+stream_vectors_limit: 1000
+num_shards: 8
+c: 16
+m: 2
+budget_summaries: 2
+num_epochs: 5
+inserts_per_epoch: 200
+queries_per_epoch: 50
+recent_window_w: 2
+stream_modes:
+- steady
+bursts: false
+sharding_mode: kmeans
+charge_setup_to_budget: false
+aging_mode: starvation_cap
+seeds:
+- 42
+policies:
+- never_refresh
+- push_vectors
+- sketch_search
+- exemplar_search
+- new_count
+- extra_search_online
+placement_mode: time_segment_g
+active_segments: 8

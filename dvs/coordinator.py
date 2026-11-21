@@ -212,6 +212,79 @@ class Coordinator:
                     break
         return np.asarray(out_ids, dtype=np.int64), np.asarray(out_scores, dtype=np.float32)
 
+    def execute_queries_evidence(
+        self,
+        epoch: int,
+        queries: np.ndarray,
+        shards: Sequence[Shard],
+        controller: Any,
+        m: Optional[int] = None,
+        record_popularity: bool = True,
+    ) -> Tuple[List[np.ndarray], List[np.ndarray], np.ndarray]:
+        """Execute queries with evidence-triggered extra searches (dvs/evidence.py).
+
+        Per query, in arrival order: search the top-m shards (workload traffic), merge with any
+        pushed exemplars, read tau_q (current 10th-best score), then let the controller pick
+        extra shards from evidence margins ev(q, s) = evidence(q, s) - tau_q. Extra searches are
+        charged to the maintenance budget (1,656 bytes each).
+        """
+        q_arr = np.ascontiguousarray(queries, dtype=np.float32)
+        num_q = q_arr.shape[0]
+        m_eff = min(self.num_shards, self.m if m is None else int(m))
+        top_m_shards, _, _ = self.route_queries(q_arr, m=m_eff)
+        if record_popularity and m_eff > 0:
+            self.past_top_m_counts += np.bincount(top_m_shards.ravel(), minlength=self.num_shards)
+
+        # Evidence uses only each query's own vector; batched for speed, decisions stay sequential.
+        evidence = controller.evidence_matrix(q_arr, self)
+        p_vecs = self.pushed_vectors
+        p_ids = self.pushed_ids
+        has_pushed = len(p_vecs) > 0
+
+        results_ids: List[np.ndarray] = []
+        results_scores: List[np.ndarray] = []
+        searched_mask = np.zeros((num_q, self.num_shards), dtype=bool)
+        hits = 0
+        for q_idx in range(num_q):
+            q_vec = q_arr[q_idx]
+            cand_ids: List[np.ndarray] = []
+            cand_scores: List[np.ndarray] = []
+            for s_id in top_m_shards[q_idx]:
+                s_int = int(s_id)
+                searched_mask[q_idx, s_int] = True
+                self.bus.log_query_search(epoch=epoch, shard_id=s_int, query_idx=q_idx)
+                ids_s, scores_s = shards[s_int].search(q_vec, k=self.k, exact=self.exact_local_search)
+                cand_ids.append(ids_s)
+                cand_scores.append(scores_s)
+            if has_pushed:
+                scores_p = (p_vecs @ q_vec).astype(np.float32)
+                k_p = min(self.k, len(scores_p))
+                part = np.argpartition(-scores_p, k_p - 1)[:k_p] if k_p < len(scores_p) else np.arange(len(scores_p))
+                top_p = part[np.argsort(-scores_p[part], kind="mergesort")]
+                cand_ids.append(p_ids[top_p])
+                cand_scores.append(scores_p[top_p])
+            base_ids, base_scores = self.merge_candidates(cand_ids, cand_scores, k=self.k)
+            tau = float(base_scores[-1]) if len(base_scores) >= self.k else -np.inf
+            margins = evidence[q_idx] - np.float32(tau)
+            extra = controller.decide(q_idx, margins, searched_mask[q_idx])
+            if extra:
+                base_set = set(int(x) for x in base_ids)
+                for s_int in extra:
+                    searched_mask[q_idx, s_int] = True
+                    self.bus.log_extra_search(epoch=epoch, shard_id=s_int, query_idx=q_idx)
+                    ids_s, scores_s = shards[s_int].search(q_vec, k=self.k, exact=self.exact_local_search)
+                    cand_ids.append(ids_s)
+                    cand_scores.append(scores_s)
+                merged_ids, merged_scores = self.merge_candidates(cand_ids, cand_scores, k=self.k)
+                hits += sum(1 for x in merged_ids if int(x) not in base_set)
+            else:
+                merged_ids, merged_scores = base_ids, base_scores
+            results_ids.append(merged_ids)
+            results_scores.append(merged_scores)
+        controller.epoch_extra_hits = hits
+        controller.finish_epoch()
+        return results_ids, results_scores, searched_mask
+
     def execute_queries(
         self,
         epoch: int,

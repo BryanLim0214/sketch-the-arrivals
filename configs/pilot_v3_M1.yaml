@@ -1,0 +1,39 @@
+experiment: pilot_v3/M1
+description: v3 pilot on held-out seeds 40-41 (M1)
+num_shards:
+- 32
+c: 16
+m:
+- 2
+budget_summaries:
+- 4
+num_epochs: 50
+inserts_per_epoch: 1000
+queries_per_epoch:
+- 200
+recent_window_w: 2
+stream_modes:
+- steady
+- new_topic
+placement_mode: nearest_initial
+bursts: false
+sharding_mode: kmeans
+charge_setup_to_budget: false
+aging_mode: starvation_cap
+starvation_cap_epochs: arithmetic
+seeds:
+- 40
+- 41
+policies:
+- never_refresh
+- always_fresh
+- data_change
+- new_count
+- extra_search_online
+- push_vectors
+- sketch_search
+- sketch_search_f25
+- sketch_search_f75
+- sketch_search_x1
+- sketch_search_x4
+- exemplar_search

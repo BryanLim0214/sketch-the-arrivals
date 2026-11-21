@@ -46,6 +46,7 @@ from dvs.metrics import (
     paired_bootstrap_ci,
 )
 from dvs.policies import (
+    EVIDENCE_POLICIES,
     REFERENCE_POLICIES,
     REFRESH_POLICIES,
     STARVATION_CAP_EPOCHS,
@@ -460,7 +461,10 @@ def run_single_simulation(
 
     # 1. Build initial shards and ground-truth index at setup (epoch -1)
     eff_active_segments = 8 if active_segments is None else int(active_segments)
-    max_elems = len(initial_vectors) + max(num_epochs * inserts_per_epoch, len(stream_vectors)) + 1024
+    # v3: start each HNSW index small; Shard.add_vectors grows it (resize_index) on demand. The old
+    # up-front capacity (~100k elements x 32 shards) committed ~5 GB per run and caused "Not enough
+    # memory" failures under parallel runs; outputs are unchanged (verified bit for bit).
+    max_elems = 0
     shards, router = build_initial_shards(
         initial_vectors=initial_vectors,
         initial_ids=initial_ids,
@@ -644,6 +648,18 @@ def run_single_simulation(
 
         # Step D: Route and execute epoch's test queries
         with timer.measure("query"):
+          if policy in EVIDENCE_POLICIES:
+            ret_ids, _, searched_mask = coordinator.execute_queries_evidence(
+                epoch=epoch,
+                queries=batch.test_queries,
+                shards=shards,
+                controller=controller.evidence,
+                m=m_routed,
+                record_popularity=True,
+            )
+            decision.extra_shards_per_query = dict(controller.evidence.extra_shards_per_query)
+            decision.num_extra_searches = int(controller.evidence.used)
+          else:
             ret_ids, _, searched_mask = coordinator.execute_queries(
                 epoch=epoch,
                 queries=batch.test_queries,
@@ -657,7 +673,12 @@ def run_single_simulation(
             )
 
         # Evaluate accuracy and byte accounting
-        pushed_set = coordinator._pushed_id_set if policy == "push_vectors" else None
+        pushed_set = (
+            coordinator._pushed_id_set
+            if policy == "push_vectors"
+            or (policy in EVIDENCE_POLICIES and controller.evidence.variant.payload == "vector")
+            else None
+        )
         eval_res = evaluate_epoch_queries(
             epoch=epoch,
             returned_ids_list=ret_ids,
@@ -725,6 +746,14 @@ def run_single_simulation(
             "bytes_extra_search_query": cat_totals["extra_search_query"],
             "bytes_extra_search_result": cat_totals["extra_search_result"],
             "bytes_push_vector": cat_totals["push_vector"],
+            "bytes_arrival_sketch": cat_totals["arrival_sketch"],
+            "num_sketches_sent": int(decision.num_sketches_sent),
+            "evidence_extra_hits": (
+                int(controller.evidence.epoch_extra_hits) if controller.evidence is not None else 0
+            ),
+            "evidence_theta": (
+                float(controller.evidence.theta) if controller.evidence is not None else float("nan")
+            ),
             "bytes_setup_sample_vectors_amortized": cat_totals["setup_sample_vectors_amortized"],
             "bytes_query_out": cat_totals["query_out"],
             "bytes_query_result": cat_totals["query_result"],
@@ -845,6 +874,8 @@ def run_single_simulation(
         "total_forced_by_cap": int(epochs_df["num_forced_by_cap"].sum()),
         "total_extra_searches": int(epochs_df["num_extra_searches"].sum()),
         "total_pushed_vectors": int(epochs_df["num_pushed_vectors"].sum()),
+        "total_sketches_sent": int(epochs_df["num_sketches_sent"].sum()),
+        "total_evidence_extra_hits": int(epochs_df["evidence_extra_hits"].sum()),
         "total_lift_in_flips": int(epochs_df["total_lift_in_flips"].sum()),
         "total_dropout_flips": int(epochs_df["total_dropout_flips"].sum()),
         "cpu_insert_s_total": float(epochs_df["cpu_insert_s"].sum()),

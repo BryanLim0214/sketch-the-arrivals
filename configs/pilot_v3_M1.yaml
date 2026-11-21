@@ -37,3 +37,9 @@ policies:
 - sketch_search_x1
 - sketch_search_x4
 - exemplar_search
+- sketch_search_f10
+- sketch_search_f15
+- sketch_search_f25_x1
+- sketch_search_auto
+- sketch_search_auto_g05
+- sketch_search_nc1

@@ -1,0 +1,82 @@
+version: "3.0"
+title: "v3 Pre-Registration: Sketch-Triggered Search (STS) vs. stored baselines on evaluation seeds 42-46"
+status: "WRITTEN AFTER PILOT SEEDS 40-41 AND BEFORE ANY v3 RUN ON SEEDS 42-46"
+
+scope_and_disclosure:
+  confirmatory_for: [H5, H6]
+  exploratory: [all other comparisons, ablations, sensitivity variants, costs]
+  already_known_before_writing:
+    - "All earlier results on seeds 42-46 for the 12 earlier methods (main M1, M1_online, M2, M3, sens, addendum 3)."
+    - "All v3 pilot results on seeds 40-41 (configs/pilot_v3_*.yaml, passes 1-4)."
+  not_known_before_writing:
+    - "Any result of a v3 method (sketch_search*, exemplar_search, new_count) on seeds 42-46."
+    - "extra_search_online under single-segment placement (M2) on seeds 42-46."
+  design_history_on_pilot_seeds_only: >
+    Pass 1 tried 1-bit sketches with sketch shares f in {0.25, 0.5, 0.75}, per-query caps
+    x in {1, 2, 4}, and a full-vector exemplar ablation. Pass 2 added f in {0.10, 0.15}, f = 0.25
+    with x = 1, a sketch-guided refresh hybrid whose benefit test required sketch evidence
+    (gains 1.0 and 0.5), and a hybrid that always refreshes the shard with most new vectors (nc1).
+    Pass 3 dropped the evidence requirement (lift test only; gains 1.0, 0.5; and x = 1).
+    Pass 4 amortized the refresh over a horizon H (gain 1/H, H in {4, 10}; and x = 1).
+
+primary_method_selection_rule: >
+  Among all sketch variants with results in all 14 pilot conditions, choose the one with the
+  largest minimum (over conditions) gap between its mean recent recall@10 and the best budgeted
+  baseline's mean (data_change, new_count, extra_search_online, push_vectors, exemplar_search),
+  breaking ties within 0.25 pp by the larger mean gap (analysis/select_variant.py).
+primary_method: "sketch_search_nc1"   # STS+R: STS (f = 0.25, x = 2) + refresh the shard with most unrefreshed vectors each epoch
+primary_selection_result: >
+  Pilot (seeds 40-41) worst-case gaps: sketch_search_nc1 -0.48 pp (mean +6.16), auto2_g010 -1.21
+  (+4.55), auto2_g025_x1 -2.72 (+5.72), auto2_g025 -2.93 (+5.50), f25 -14.97 (+4.08).
+  Disclosure: select_variant.py was written while pass 3 ran; a preview of the rule on passes
+  1-2 had already shown sketch_search_nc1 first.
+secondary_methods:
+  sketch_search_f25: "STS without refresh (f = 0.25, x = 2)"
+  sketch_search_auto2_g025_x1: "STS+A: sketch-guided refresh amortized over H = 4 epochs, x = 1; the only pilot variant whose worst overall-recall gap was within 1 pp"
+sensitivity_variants: [sketch_search_auto2_g010, sketch_search_f25_x1]
+
+frozen_constants:
+  num_shards_S: 32
+  routed_shards_m: 2
+  centers_per_summary_c: 16
+  summary_bytes: 24576
+  sketch_bytes: 50
+  extra_search_bytes: 1656
+  refresh_request_bytes: 8
+  inserts_per_epoch_I: 1000
+  num_epochs: 50
+  recent_window_W: 2
+  active_segments_G: 8
+  evaluation_seeds: [42, 43, 44, 45, 46]
+  bootstrap: "hierarchical (seeds, then queries within seeds), 2000 resamples, 95% percentile CI"
+
+run_matrix:
+  M1: {placement: nearest_initial, B: [4], Q: [50, 200, 800], streams: [steady, new_topic]}
+  M2: {placement: time_segment, B: [2, 4, 8], Q: [200], streams: [steady, new_topic]}
+  M3: {placement: time_segment_g, G: 8, B: [2, 4, 8], Q: [200], streams: [steady, new_topic]}
+  new_policies: "primary method, sensitivity variants listed in configs/main_v3_*.yaml, new_count, exemplar_search; extra_search_online in M2"
+  baselines: "stored per-query outputs of the earlier main runs (bit-identical code paths verified)"
+
+hypotheses:
+  H5:
+    statement: >
+      In each of the 14 primary conditions (M1 at Q = 200 for 2 streams; M2 and M3 at B in {2, 4, 8}
+      for 2 streams), the primary method's recent recall@10 exceeds that of the best budgeted
+      baseline of that condition. The best baseline is chosen per condition by mean recent
+      recall@10 among round_robin, data_change, recovered_neighbor, ql, ss, new_count,
+      extra_search, extra_search_online, push_vectors, exemplar_search (post hoc, favoring baselines).
+    pass_rule: "paired hierarchical-bootstrap 95% CI lower bound > 0 in a condition"
+    report: "number of the 14 conditions passing; every gap with its CI"
+  H6:
+    statement: >
+      Non-inferiority on overall recall@10: in each of the 14 conditions, the primary method's
+      overall recall@10 minus the best budgeted baseline's overall recall@10 (chosen per
+      condition by mean overall recall@10) has a 95% CI lower bound > -1 pp.
+    pass_rule: "lower CI bound > -0.01"
+  exploratory:
+    - "Primary vs. always_fresh (unbudgeted 786,432 B/epoch) and vs. oracle_routing."
+    - "M1 at Q in {50, 800}."
+    - "Ablations: f25 (no refresh), f25_x1, nc1, exemplar_search; new_count vs. data_change."
+    - "Costs: sketches and extra searches per epoch, refreshes per run, coordinator CPU and memory."
+
+analysis_script: "analysis/analyze_v3.py --primary <primary_method>"

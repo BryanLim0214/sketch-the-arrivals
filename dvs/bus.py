@@ -48,6 +48,7 @@ BUDGETED_CATEGORIES = frozenset({
     "setup_sample_vectors_amortized",
     "data_change_score_messages",
     "arrival_sketch",
+    "refresh_request",
 })
 
 WORKLOAD_CATEGORIES = frozenset({
@@ -278,6 +279,7 @@ class ByteBus:
             "setup_sample_vectors_amortized": 0,
             "data_change_score_messages": 0,
             "arrival_sketch": 0,
+            "refresh_request": 0,
             "query_out": 0,
             "query_result": 0,
         }

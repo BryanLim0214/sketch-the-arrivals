@@ -1,0 +1,40 @@
+experiment: main_v3/M2
+description: v3 main suite (M2) on evaluation seeds 42-46; see configs/prereg_v3.yaml
+num_shards:
+- 32
+c: 16
+m:
+- 2
+budget_summaries:
+- 2
+- 4
+- 8
+num_epochs: 50
+inserts_per_epoch: 1000
+queries_per_epoch:
+- 200
+recent_window_w: 2
+stream_modes:
+- steady
+- new_topic
+placement_mode: time_segment
+bursts: false
+sharding_mode: kmeans
+charge_setup_to_budget: false
+aging_mode: starvation_cap
+starvation_cap_epochs: arithmetic
+seeds:
+- 42
+- 43
+- 44
+- 45
+- 46
+policies:
+- sketch_search_nc1
+- sketch_search_f25
+- sketch_search_auto2_g025_x1
+- sketch_search_auto2_g010
+- sketch_search_f25_x1
+- new_count
+- exemplar_search
+- extra_search_online

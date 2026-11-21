@@ -481,7 +481,8 @@ class PolicyController:
             return decision
 
         if self.evidence is not None:
-            n_sent, _ = self.evidence.step_epoch(epoch=epoch, coordinator=coordinator, bus=bus)
+            n_sent, _ = self.evidence.step_epoch(epoch=epoch, coordinator=coordinator, bus=bus, shards=shards)
+            decision.refreshed_shards = list(self.evidence.epoch_refreshed)
             if self.evidence.variant.payload == "sketch":
                 decision.num_sketches_sent = n_sent
             else:

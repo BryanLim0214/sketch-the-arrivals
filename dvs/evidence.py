@@ -53,6 +53,9 @@ class EvidenceVariant:
     # If True, a query counts toward a shard's refresh benefit only if one of the shard's recent
     # sketches is estimated to beat the query's tau_q; if False, the lift test alone decides.
     auto_require_evidence: bool = True
+    # Control without sketches (payload_frac = 0): trigger extra searches by the routing-score gap
+    # to the (m+1)-th shard, as online extra search does, through the same threshold machinery.
+    gap_trigger: bool = False
 
 
 EVIDENCE_VARIANTS: Dict[str, EvidenceVariant] = {
@@ -94,6 +97,13 @@ EVIDENCE_VARIANTS: Dict[str, EvidenceVariant] = {
         payload="sketch", payload_frac=0.25, auto_refresh_gain=1.0, auto_require_evidence=False,
         max_extra_per_query=1,
     ),
+    # Post hoc controls (added after the evaluation runs, at a reviewer's request): the same
+    # one-refresh-per-epoch hybrid and the same causal threshold, but with gap-triggered extra
+    # searches and no sketches; gap_search (no refresh) should reproduce online extra search.
+    "gap_search": EvidenceVariant(payload="sketch", payload_frac=0.0, max_extra_per_query=1,
+                                  theta0=-float("inf"), gap_trigger=True),
+    "gap_search_nc1": EvidenceVariant(payload="sketch", payload_frac=0.0, max_extra_per_query=1,
+                                      theta0=-float("inf"), gap_trigger=True, fixed_refresh=1),
     # Ablation: full pushed vectors double as results and as evidence.
     "exemplar_search": EvidenceVariant(payload="vector", payload_frac=0.5),
 }

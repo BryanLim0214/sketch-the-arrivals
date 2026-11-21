@@ -231,7 +231,8 @@ class Coordinator:
         q_arr = np.ascontiguousarray(queries, dtype=np.float32)
         num_q = q_arr.shape[0]
         m_eff = min(self.num_shards, self.m if m is None else int(m))
-        top_m_shards, _, ranked_scores_all = self.route_queries(q_arr, m=m_eff)
+        top_m_shards, ranked_shards_all, ranked_scores_all = self.route_queries(q_arr, m=m_eff)
+        gap_trigger = bool(getattr(controller.variant, "gap_trigger", False))
         if record_popularity and m_eff > 0:
             self.past_top_m_counts += np.bincount(top_m_shards.ravel(), minlength=self.num_shards)
 
@@ -265,7 +266,16 @@ class Coordinator:
                 cand_scores.append(scores_p[top_p])
             base_ids, base_scores = self.merge_candidates(cand_ids, cand_scores, k=self.k)
             tau = float(base_scores[-1]) if len(base_scores) >= self.k else -np.inf
-            margins = evidence[q_idx] - np.float32(tau)
+            if gap_trigger:
+                # Control without sketches: only the (m+1)-th shard is a candidate, with margin equal
+                # to minus its routing-score gap to the m-th shard (online extra search's signal).
+                margins = np.full(self.num_shards, -np.inf, dtype=np.float32)
+                if m_eff < self.num_shards:
+                    margins[int(ranked_shards_all[q_idx, m_eff])] = -(
+                        ranked_scores_all[q_idx, m_eff - 1] - ranked_scores_all[q_idx, m_eff]
+                    )
+            else:
+                margins = evidence[q_idx] - np.float32(tau)
             controller.record_query(q_vec, tau, float(ranked_scores_all[q_idx, m_eff - 1]), top_m_shards[q_idx])
             extra = controller.decide(q_idx, margins, searched_mask[q_idx])
             if extra:

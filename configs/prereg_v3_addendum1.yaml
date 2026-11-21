@@ -1,0 +1,16 @@
+version: "3.1"
+title: "v3 Addendum 1 (post hoc, exploratory): sketch-free hybrid control"
+status: "WRITTEN AFTER ALL v3 MAIN RESULTS WERE READ; NOT CONFIRMATORY"
+rationale: >
+  A reviewer noted that STS+R (sketch_search_nc1) combines two mechanisms (one refresh per epoch
+  of the shard with most new vectors, and sketch-triggered extra searches) but was compared only
+  with single-mechanism baselines. gap_search_nc1 keeps the refresh, budget accounting, and causal
+  threshold of STS+R but sends no sketches and triggers extra searches by the routing-score gap to
+  the (m+1)-th shard, as online extra search does. gap_search (no refresh) is a sanity check that
+  should match extra_search_online except in epoch 0 (theta_0 = -inf instead of sample-query gaps).
+comparisons:
+  - "sketch_search_nc1 - gap_search_nc1 (value of sketches given the same refresh)"
+  - "sketch_search_f25 - extra_search_online and sketch_search_f25 - gap_search (sketch vs gap triggering)"
+  - "gap_search - extra_search_online (sanity)"
+seeds: [42, 43, 44, 45, 46]
+configs: [configs/main_v3x_M1.yaml, configs/main_v3x_M2.yaml, configs/main_v3x_M3.yaml]

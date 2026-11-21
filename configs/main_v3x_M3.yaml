@@ -1,0 +1,36 @@
+experiment: main_v3/M3
+description: 'v3 post hoc control (M3): one NC refresh + gap-triggered extra search,
+  no sketches; see configs/prereg_v3_addendum1.yaml'
+num_shards:
+- 32
+c: 16
+m:
+- 2
+budget_summaries:
+- 2
+- 4
+- 8
+num_epochs: 50
+inserts_per_epoch: 1000
+queries_per_epoch:
+- 200
+recent_window_w: 2
+stream_modes:
+- steady
+- new_topic
+placement_mode: time_segment_g
+active_segments: 8
+bursts: false
+sharding_mode: kmeans
+charge_setup_to_budget: false
+aging_mode: starvation_cap
+starvation_cap_epochs: arithmetic
+seeds:
+- 42
+- 43
+- 44
+- 45
+- 46
+policies:
+- gap_search_nc1
+- gap_search

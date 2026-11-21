@@ -133,6 +133,46 @@ def main() -> None:
     ct = cond_table(idx)
     ct.to_csv(out / "conditions.csv", index=False)
 
+    # Headline tests (H5, H6) for the primary and every other sketch method present.
+    head_rows = []
+    for (exp, stream, b, q), g in ct.groupby(["exp", "stream", "B", "Q"]):
+        means = g.set_index("policy")
+        budgeted = [p for p in REFRESH + ALTERNATIVES if p in means.index]
+        if not budgeted:
+            continue
+        best_rec = max(budgeted, key=lambda p: means.loc[p, "recent"])
+        best_ov = max(budgeted, key=lambda p: means.loc[p, "overall"])
+        for meth in [p for p in means.index if p.startswith("sketch_search")]:
+            key_m = (exp, stream, b, q, meth)
+            r1 = gap(idx, key_m, (exp, stream, b, q, best_rec))
+            r2 = gap(idx, key_m, (exp, stream, b, q, best_ov))
+            r3 = gap(idx, key_m, (exp, stream, b, q, "always_fresh")) if "always_fresh" in means.index else {}
+            head_rows.append(
+                {
+                    "exp": exp, "stream": stream, "B": b, "Q": q, "method": meth,
+                    "method_recent": 100 * means.loc[meth, "recent"],
+                    "method_overall": 100 * means.loc[meth, "overall"],
+                    "best_recent_baseline": best_rec,
+                    "best_recent_value": 100 * means.loc[best_rec, "recent"],
+                    "h5_gap": r1["recent_gap"], "h5_lo": r1["recent_lo"], "h5_hi": r1["recent_hi"],
+                    "h5_t_lo": r1["recent_t_lo"], "h5_t_hi": r1["recent_t_hi"],
+                    "h5_pos_seeds": r1["recent_pos_seeds"], "h5_pass": bool(r1["recent_lo"] > 0),
+                    "best_overall_baseline": best_ov,
+                    "best_overall_value": 100 * means.loc[best_ov, "overall"],
+                    "h6_gap": r2["overall_gap"], "h6_lo": r2["overall_lo"], "h6_hi": r2["overall_hi"],
+                    "h6_pass": bool(r2["overall_lo"] > -1.0),
+                    "vs_af_recent_gap": r3.get("recent_gap", float("nan")),
+                    "vs_af_recent_lo": r3.get("recent_lo", float("nan")),
+                    "vs_af_recent_hi": r3.get("recent_hi", float("nan")),
+                    "vs_af_overall_gap": r3.get("overall_gap", float("nan")),
+                }
+            )
+    head = pd.DataFrame(head_rows)
+    head.to_csv(out / "headline.csv", index=False)
+    if len(head):
+        print(head[["exp", "stream", "B", "Q", "method", "method_recent", "best_recent_baseline", "h5_gap", "h5_lo",
+                    "h5_hi", "h5_pass", "h6_gap", "h6_lo", "h6_pass"]].round(2).to_string(index=False))
+
     comp_rows = []
     for (exp, stream, b, q), g in ct.groupby(["exp", "stream", "B", "Q"]):
         pols = set(g.policy)

@@ -23,7 +23,7 @@
 
 \begin{document}
 
-\title{Sketch the Arrivals, Not the Shards:\\Helping Split-Up Search Find New Information\\on a Small Network Budget}
+\title{Sticky Notes, Not Rewrites:\\How Fifty-Byte Sketches Keep\\Split-Up Search Fresh\\[6pt]{\large Final project: \emph{Sketch the Arrivals, Not the Shards}}}
 
 \author{\IEEEauthorblockN{Panhapiseth (Bryan) Lim}
 \IEEEauthorblockA{Department of Computer Science\\The University of Texas Permian Basin\\Odessa, Texas, USA\\lim\_p65274@utpb.edu}}
@@ -31,22 +31,22 @@
 \maketitle
 
 \begin{abstract}
-Modern search finds text by meaning. Large systems split their data into groups, called shards, and a central coordinator sends each question to only two of them, chosen by a short summary of each shard. When new passages arrive, the shards can search them right away, but the summaries go out of date, so questions about new content are sent to the wrong shards. Refreshing every summary costs more network data than answering every question, so the system gets a fixed data budget for upkeep. We propose sketch-triggered search (STS). Instead of rewriting whole summaries, shards send a tiny 50-byte "sketch" of each new passage, and the coordinator uses these sketches to decide when one extra search is worth it. In a fair test across 14 scenarios on real search data, the version we chose before testing found more of the brand-new answers than the best competing method in 11 of 14 scenarios, by 6.4 percentage points on average and up to 24.6. A second version, which refreshes a summary only when the sketches say it pays off, gives the best balance. We also explain where the idea does not help.
+Modern search finds text by meaning. Large systems split their data into groups, called shards, and a central coordinator sends each question to only two of them, chosen by a short summary of each shard. When new passages arrive, the shards can search them right away, but the summaries go out of date, so questions about new content are sent to the wrong shards. Refreshing every summary costs more network data than answering every question, so the system gets a fixed data budget for upkeep. We propose sketch-triggered search (STS). Shards send tiny 50-byte ``sketches'' of their newest passages, and the coordinator uses these sketches to decide when one extra search is worth it. The version we chose before testing, STS+R, also refreshes one summary each round. In a fair test across 14 scenarios on real search data, STS+R found more of the brand-new answers than the best competing method in 11 of 14 scenarios, by 6.4 percentage points on average and up to 24.6. A second version, STS+A, which refreshes a summary only when the sketches say it pays off, gives the best balance. We also explain where the idea does not help.
 \end{abstract}
 
 \begin{IEEEkeywords}
-vector search, sharding, routing, stale summaries, network budget, new data
+search by meaning, split-up databases, finding new information, out-of-date summaries, network data budget
 \end{IEEEkeywords}
 
 \section{Introduction}
 
 Picture a library with thirty-two rooms and one clerk at the front desk. The clerk cannot search every room, so the clerk keeps a short note about each room and sends each visitor to the two rooms whose notes match best. Now a pile of new books lands in room seventeen, but the note for that room is old. A visitor who asks about something new is sent somewhere else. The answer was in the building, but the visitor never saw it. Nothing was wrong with the books; the problem was the note telling the clerk where to look.
 
-This is the problem this project studies, in a real kind of search system. Modern search matches meaning, not exact words. A model turns each passage of text into a list of 384 numbers, called a vector. Passages with similar meanings get similar lists, so a question's best answers are the passages whose vectors are closest to the question's vector. Big systems split these vectors into groups called \emph{shards}. In our system there are 32 shards (the rooms). A central \emph{coordinator} (the clerk) keeps a \emph{summary} of each shard (the note) and searches only the two shards whose summaries best match the question.
+This is the problem this project studies, in a real kind of search system. Modern search matches meaning, not exact words. A trained language model, a program that learned from large amounts of text, turns each passage (a short piece of text) into a list of 384 numbers, called a vector. Passages with similar meanings get similar lists, so a question's best answers are the passages whose vectors are closest to the question's vector. Big systems split these vectors into groups called \emph{shards}. In our system there are 32 shards (the rooms). A central \emph{coordinator} (the clerk) keeps a \emph{summary} of each shard (the note) and searches only the two shards whose summaries best match the question.
 
 New passages keep arriving. The shards can search them right away, but the summaries still describe the old contents of each shard, so questions about new content go to the wrong shards. Updating the summaries costs network data: refreshing all 32 summaries in one round costs more data than answering all 200 questions in that round. So the system gets a small, fixed allowance of data for upkeep, and the question is how to spend it.
 
-Our idea is to describe the \emph{new passages} instead of the \emph{whole shards}. In library terms: put a sticky note on each new book instead of rewriting the whole room's note. Each sticky note, which we call a \emph{sketch}, is only 50 bytes, so the system can afford hundreds of them. The coordinator uses the sketches to decide when one extra search is worth the cost. We call this \emph{sketch-triggered search} (STS).
+Our idea is to describe the \emph{new passages} instead of the \emph{whole shards}. In library terms: put sticky notes on the new books instead of rewriting the whole room's note. Each sticky note, which we call a \emph{sketch}, is only 50 bytes, so the system can afford hundreds of them every round. The coordinator uses the sketches to decide when one extra search is worth the cost. We call this \emph{sketch-triggered search} (STS).
 
 \subsection{Project Objectives}
 This project had four goals:
@@ -79,29 +79,29 @@ Sticky note on a new book & Sketch: a 50-byte fingerprint of one new passage \\
 \end{tabular}
 \end{table}
 
-\textbf{Round.} One cycle of the system: about 1{,}000 new passages arrive, and then 200 questions are asked.
+\textbf{Round.} One cycle of the system: about 1{,}000 new passages arrive, and then 200 questions are asked. Each test run lasts 50 rounds.
 
-\textbf{Recall.} For each question, we know its ten true best matches across all shards. Recall is the share of those ten that the system actually returns, like a test score out of ten.
+\textbf{Recall.} For each question, a slow but exact search over every passage gives its ten best matches. This is our answer key; ``best'' here means closest in meaning according to the same language model, not judged by people. Recall is the share of those ten that the system actually returns, like a test score out of ten.
 
 \textbf{Recent recall.} The same score, counting only answers that arrived in the last two rounds. It asks a narrower question: are we finding the good answers that just showed up? If four of a question's best answers are new and the system returns one of them, its recent recall is 25\%.
 
-\textbf{Data budget.} Each round, upkeep may spend the bytes of 2, 4, or 8 summaries. A message counter in our simulator checks every method's spending, so every method has to decide what information is worth sending.
+\textbf{Data budget.} Each round, upkeep may spend the bytes of 2, 4, or 8 summaries. A message counter in our simulator charges every upkeep message: a summary costs 24{,}576 bytes, a sketch 50 bytes, a full copy of one new passage 1{,}544 bytes (its 384 numbers plus an ID), and one extra shard search 1{,}656 bytes (the question out and ten results back). So every method has to decide what information is worth sending.
 
 \section{Literature Survey}
 
 We reviewed five recent papers that each solve part of this problem. For each, we note its contribution, what is new about it, its main finding, how it relates to our project, and the gap it leaves.
 
-\textbf{SPFresh} (Xu et al., 2023). \emph{Contribution:} keeps a large searchable collection of vectors up to date as data changes. \emph{Novelty:} it updates only the affected parts in place instead of rebuilding the whole structure. \emph{Finding:} it beat rebuild-based designs on speed and accuracy while using about one percent of the memory at peak. \emph{Relation:} it shows that freshness can be maintained cheaply. \emph{Gap:} it runs on one machine, so there are no shard summaries to go stale and no network cost.
+\textbf{SPFresh} (Xu et al., 2023). \emph{Contribution:} keeps a large searchable collection of vectors up to date as data changes. \emph{Novelty:} it updates only the affected parts in place instead of rebuilding the whole structure. \emph{Finding:} it beat rebuild-based designs on speed and accuracy while using about one percent of the memory at peak. \emph{Relation:} it shows that freshness can be maintained cheaply. \emph{Gap:} it runs on one machine, so there are no shard summaries to go stale and no network cost. \emph{Our response:} we study the many-machine case, where keeping the coordinator informed costs bytes.
 
-\textbf{DeDrift} (Baranchuk et al., 2023). \emph{Contribution:} handles ``drift,'' where the center points that describe groups of vectors stop matching the data as uploads change. \emph{Novelty:} it updates those center points instead of rebuilding. \emph{Finding:} updating them almost removed the accuracy loss and was up to a hundred times faster than a rebuild. \emph{Relation:} this is our problem in miniature, since our summaries are center points too. \emph{Gap:} DeDrift's search structure sees every vector, while our coordinator sees only summaries, and every update costs network bytes.
+\textbf{DeDrift} (Baranchuk et al., 2023). \emph{Contribution:} handles ``drift,'' where the center points that describe groups of vectors stop matching the data as uploads change. \emph{Novelty:} it updates those center points instead of rebuilding. \emph{Finding:} updating them almost removed the accuracy loss and was up to a hundred times faster than a rebuild. \emph{Relation:} this is our problem in miniature, since our summaries are center points too. \emph{Gap:} DeDrift's search structure sees every vector, while our coordinator sees only summaries, and every update costs network bytes. \emph{Our response:} instead of rewriting summaries, we send cheap sketches of the new passages.
 
-\textbf{Graph partitioning and routing} (Gottesbüren et al., 2025). \emph{Contribution:} routes each question to the right shards using a small sample of points from each shard. \emph{Novelty:} the sample-based router works with any way of splitting the data. \emph{Finding:} it answered up to 1.72 times more questions per second than the best competitor at 90\% recall. \emph{Relation:} it is the closest vector-search work to ours, since our sketches are also small stand-ins for shard contents. \emph{Gap:} the shards and the sample are built once, on data that never changes.
+\textbf{Graph partitioning and routing} (Gottesbüren et al., 2025). \emph{Contribution:} routes each question to the right shards using a small sample of points from each shard. \emph{Novelty:} the sample-based router works with any way of splitting the data. \emph{Finding:} it answered up to 1.72 times more questions per second than the best competitor at 90\% recall. \emph{Relation:} it is the closest vector-search work to ours, since our sketches are also small stand-ins for shard contents. \emph{Gap:} the shards and the sample are built once, on data that never changes. \emph{Our response:} new sketches arrive every round, so the coordinator's picture keeps up with new data.
 
-\textbf{LIRA} (Zeng et al., 2025). \emph{Contribution:} learns which parts of the data hold a question's nearby matches. \emph{Novelty:} each question searches only the parts it needs, instead of a fixed number. \emph{Finding:} it improved the balance of accuracy and speed. \emph{Relation:} like our coordinator, it decides where to search. \emph{Gap:} it is trained ahead of time, on data that does not change.
+\textbf{LIRA} (Zeng et al., 2025). \emph{Contribution:} learns which parts of the data hold a question's nearby matches. \emph{Novelty:} each question searches only the parts it needs, instead of a fixed number. \emph{Finding:} it improved the balance of accuracy and speed. \emph{Relation:} like our coordinator, it decides where to search. \emph{Gap:} it is trained ahead of time, on data that does not change. \emph{Our response:} STS needs no training; it decides from each round's fresh sketches.
 
-\textbf{RaBitQ} (Gao \& Long, 2024). \emph{Contribution:} compresses a vector to one bit per number. \emph{Novelty:} it comes with a proven limit on its error. \emph{Finding:} it clearly beat the usual compression method, product quantization. \emph{Relation:} we borrow its idea to build our 50-byte sketches. \emph{Gap:} it was built to shrink a search structure, not to send messages across a network.
+\textbf{RaBitQ} (Gao \& Long, 2024). \emph{Contribution:} compresses a vector to one bit per number. \emph{Novelty:} it comes with a proven limit on its error. \emph{Finding:} it clearly beat the most common compression method. \emph{Relation:} we borrow its idea to build our 50-byte sketches. \emph{Gap:} it was built to shrink a search structure, not to send messages across a network. \emph{Our response:} we use its one-bit codes as tiny network messages that point at new passages.
 
-\textbf{The gap, and how we address it.} Among these five, the freshness work stays inside one machine, and the routing work assumes data that never changes (Table~\ref{tab:gap}). Classic federated search kept, and later updated, a central sample of each source to route questions (Si \& Callan, 2003; Shokouhi et al., 2007), and a recent competition added a streaming test where new data arrives topic by topic (Simhadri et al., 2024), but neither studied shard-routed vector search under a network byte budget. To our knowledge, no one had compared refreshing summaries, extra searches, sending copies of new vectors, and tiny sketches under one shared byte budget. That comparison, and the sketch method itself, is what this project contributes.
+\textbf{The gap, and how we address it.} Among these five, the freshness work stays inside one machine, and the routing work assumes data that never changes (Table~\ref{tab:gap}). Older search systems that combine many separate collections kept, and later updated, a small central sample of each collection to decide where to send questions (Si \& Callan, 2003; Shokouhi et al., 2007). A recent competition also added a test where new data keeps arriving, topic by topic (Simhadri et al., 2024). Neither studied split-up vector search under a network data budget. To our knowledge, no one had compared refreshing summaries, extra searches, sending copies of new vectors, and tiny sketches under one shared byte budget. That comparison, and the sketch method itself, is what this project contributes.
 
 \begin{table}[!t]
 \centering
@@ -126,7 +126,7 @@ RaBitQ & -- & -- & -- \\
 
 \section{Proposed Design: Sketch-Triggered Search}
 
-Figure~\ref{fig:design} shows the design for one round.
+Figure~\ref{fig:design} shows plain STS for one round. The two hybrids in Section~\ref{sec:hybrids} add one summary-refresh step.
 
 \begin{figure*}[!t]
 \centering
@@ -151,29 +151,30 @@ Figure~\ref{fig:design} shows the design for one round.
   \node[font=\scriptsize\sffamily, text=black!60, below=1mm of extra] {cutoff set from last round};
   \node[font=\scriptsize\sffamily, text=black!60, below=1mm of route] {top 10 merged from all searched shards};
 \end{tikzpicture}
-\caption{Sketch-triggered search in one round. Top: upkeep. Each shard sends a 50-byte sketch of each new passage, paid from a quarter of the round's data budget; the rest pays for extra searches. Bottom: answering one question. The coordinator searches the usual two shards, uses the score of the tenth-best answer as ``the bar,'' estimates from the sketches how far each skipped shard could beat it, and searches the strongest skipped shards (at most two) only when their lead clears a cutoff.}
+\caption{Plain sketch-triggered search in one round. Top: upkeep. Shards send 50-byte sketches of their newest passages, paid from a quarter of the round's data budget; the rest pays for extra searches. Bottom: answering one question. The coordinator searches the usual two shards, uses the score of the tenth-best answer as ``the bar,'' estimates from the sketches how far each skipped shard could beat it, and searches the strongest skipped shards (at most two) only when their lead clears a cutoff.}
 \label{fig:design}
 \end{figure*}
 
-\subsection{Sketches: A Sticky Note for Each New Passage}
+\subsection{Sketches: Sticky Notes for New Passages}
 A sketch is a tiny fingerprint of one new passage. First, the shard shuffles the passage's 384 numbers with a random rotation. Every machine can rebuild that same rotation from one shared number, called a seed, so the rotation itself never has to be sent. Then the shard keeps only whether each number is positive or negative, one bit each. That is 384 bits, or 48 bytes, plus a 2-byte number that records the overall size: 50 bytes in total, shorter than a typical text message. The bytes of a single summary buy 491 sketches.
 
 From a sketch alone, the coordinator can roughly estimate how well a question matches a passage, following RaBitQ (Gao \& Long, 2024). A sketch is a clue about where to look, not the passage that is returned. In a test with 20{,}000 new passages, the passage with the highest estimate was one of the question's true ten best matches for 98.2\% of questions.
 
 \subsection{Spending the Budget}
-Each round, a quarter of the budget pays for sketches of the newest passages. At a budget of four summaries, that is 491 sketches, about half of each round's new passages. The other three quarters pay for extra searches.
+Each round, a quarter of the budget pays for sketches, newest passages first; older passages wait for a later round with room. At a budget of four summaries, that is 491 sketches, about half of each round's new passages; at a budget of eight it covers nearly all of them. In plain STS, the other three quarters pay for extra searches.
 
 \subsection{Answering a Question}
 A question first searches its usual two shards, as before. The score of its tenth-best answer so far sets ``the bar'': only a passage that beats the bar can change the top ten. For every shard it skipped, the coordinator estimates how far that shard's best sketch beats the bar. The shards with the strongest lead get an extra search, up to two per question, but only if their lead clears a cutoff. The cutoff is set from the previous round, so that the extra searches last the whole round. STS never looks at the true answers.
 
 \subsection{Two Hybrids}
-Sometimes a whole new topic lands in one shard, and then one fresh summary helps every question about it. So we built two hybrids that add summary refreshes on top of sketches. STS+R refreshes one summary every round, for the shard with the most new passages. STS+A refreshes only when the sketches predict that a refresh will save more extra searches than it costs.
+\label{sec:hybrids}
+Sometimes a whole new topic lands in one shard, and then one fresh summary helps every question about it. So we built two hybrids that add summary refreshes on top of sketches. STS+R refreshes one summary every round, for the shard with the most new passages. STS+A refreshes only when the sketches predict that a refresh will save more extra searches than it costs. In both, a refresh is paid from the extra-search share, so it leaves less money for extra searches; the sketch share stays the same.
 
 \section{Implementation}
 
-We built a simulator in Python. The data come from MS MARCO (Nguyen et al., 2016), a public collection of real questions people typed into Microsoft's Bing search engine, along with web passages that answer them. We use 100{,}000 passages and 1{,}000 test questions. A Sentence-Transformers model (MiniLM) (Reimers \& Gurevych, 2019) turns each passage into its list of 384 numbers. The Faiss toolkit (Douze et al., 2024) splits the passages into shards and computes the exact ten best matches that we grade against. Each shard searches its own passages with a fast search structure called HNSW (Malkov \& Yashunin, 2020).
+We built a simulator in Python. The data come from MS MARCO (Nguyen et al., 2016), a public collection of real questions people typed into Microsoft's Bing search engine, along with web passages that answer them. We use 100{,}000 passages and 1{,}000 test questions: the shards start with about half of the passages, and the rest arrive over the 50 rounds. Each round asks 200 of the test questions. A Sentence-Transformers model (MiniLM) (Reimers \& Gurevych, 2019) turns each passage into its list of 384 numbers. The Faiss toolkit (Douze et al., 2024) splits the passages into shards and computes the exact ten best matches that we grade against. Each shard searches its own passages with a fast search structure called HNSW (Malkov \& Yashunin, 2020).
 
-A message bus counts every byte spent on upkeep, and it stops any method that tries to overspend its budget. Twenty-nine automated test functions check the pieces. Listing~\ref{lst:sketch} shows the real code that builds a sketch: rotate, keep the signs, and keep one size number.
+A message bus charges every upkeep message at the prices in Section II, and it stops any method that tries to overspend its budget. Each sketch is charged 50 bytes: 48 bytes of signs and a 2-byte scale. Twenty-nine automated test functions check the pieces, including the byte counting. Listing~\ref{lst:sketch} shows the real code that computes a sketch's values: rotate, keep the signs, and keep one size number.
 
 \begin{lstlisting}[caption={Building sketches (from our code, \texttt{dvs/sketch.py})}, label={lst:sketch}, float=t]
 def encode(self, vectors):
@@ -190,42 +191,42 @@ Here is plain STS on one real question from our runs, in round 19: ``how long do
 
 \section{Experimental Setup}
 
-To test the idea fairly, we built 14 scenarios. In two of them, each new passage joins the shard with the closest topic. In the other twelve, new passages pour into one or eight busy shards, either as a steady mix of topics or as a brand-new topic, at budgets of 2, 4, or 8 summaries. Twelve methods from our earlier study return unchanged, including refreshing summaries by several rules, extra searches for hard-to-route questions, and sending full copies of new vectors to the coordinator.
+To test the idea fairly, we built 14 scenarios. In two of them, each new passage joins the shard with the closest topic. In the other twelve, new passages pour into one or eight busy shards, either as a steady mix of topics or as a brand-new topic, at budgets of 2, 4, or 8 summaries. Twelve methods from our earlier study return unchanged: five rules for choosing which summaries to refresh (taking turns, most changed data, a 64-question probe, question popularity, and shard size), two versions of extra search for the questions whose routing is least certain, sending full copies of new vectors, and four reference points (never refresh, refresh everything every round, perfect routing, and searching every shard). We added two new rivals: refreshing the shards with the most new passages, and an untuned version of STS that spends half its budget on full copies.
 
-We tuned STS on two practice runs, then locked the rules, including which version would be the main one, before five separate test runs. In each scenario, STS faces whichever existing method did best in that scenario, picked after the fact. This choice favors the rivals. A result counts as a clear win only if it holds even after accounting for run-to-run uncertainty (a 95\% confidence range above zero).
+We tuned STS on two practice runs, then locked the rules, including which version would be the main one, before five test runs. The practice and test runs use the same passages and questions but different random orders of arrivals and questions. In each scenario, STS faces whichever of the ten budgeted methods did best in that scenario, picked after the fact. This choice favors the rivals. We count a clear win only when the range of likely gains stays above zero; that range is the 95\% range found by resampling the five runs, and the questions within them, 2{,}000 times.
 
 \section{Results}
 
 \begin{table*}[!t]
 \centering
-\caption{Recent Recall (\%) in the 14 Scenarios: the Best Rival in Each Scenario Versus STS+R. Gain in Percentage Points; \checkmark{} Marks a Clear Win}
+\caption{Recent Recall (\%) in the 14 Scenarios: the Best Rival in Each Scenario Versus STS+R (Gain in Percentage Points; \checkmark{} Marks a Clear Win), With STS+A for Comparison}
 \label{tab:results}
 \small
-\setlength{\tabcolsep}{7pt}
-\begin{tabular}{@{}llllrrr@{}}
+\setlength{\tabcolsep}{6.5pt}
+\begin{tabular}{@{}llllrrrr@{}}
 \toprule
-\textbf{New data goes to} & \textbf{Stream} & \textbf{Setting} & \textbf{Best rival} & \textbf{Rival} & \textbf{STS+R} & \textbf{Gain} \\
+\textbf{New data goes to} & \textbf{Stream} & \textbf{Setting} & \textbf{Best rival} & \textbf{Rival} & \textbf{STS+R} & \textbf{Gain} & \textbf{STS+A} \\
 \midrule
-Closest topic & steady & 200 q. & Extra search & 73.2 & 76.3 & +3.1\,\checkmark \\
-Closest topic & new topic & 200 q. & Exact copies & 51.2 & 56.2 & +5.0\,\checkmark \\
+Closest topic & steady & 200 q. & Extra search & 73.2 & 76.3 & +3.1\,\checkmark & 78.4 \\
+Closest topic & new topic & 200 q. & Exact copies & 51.2 & 56.2 & +5.0\,\checkmark & 55.3 \\
 \midrule
-1 busy shard & steady & budget 2 & Copy vectors & 9.3 & 9.7 & +0.4 \\
-1 busy shard & steady & budget 4 & Copy vectors & 12.2 & 15.2 & +2.9\,\checkmark \\
-1 busy shard & steady & budget 8 & Copy vectors & 18.1 & 26.0 & +8.0\,\checkmark \\
-1 busy shard & new topic & budget 2 & Take turns & 28.6 & 31.5 & +2.9\,\checkmark \\
-1 busy shard & new topic & budget 4 & Take turns & 28.6 & 39.2 & +10.6\,\checkmark \\
-1 busy shard & new topic & budget 8 & Take turns & 28.6 & 53.2 & +24.6\,\checkmark \\
+1 busy shard & steady & budget 2 & Copy vectors & 9.3 & 9.7 & +0.4 & 11.6 \\
+1 busy shard & steady & budget 4 & Copy vectors & 12.2 & 15.2 & +2.9\,\checkmark & 16.6 \\
+1 busy shard & steady & budget 8 & Copy vectors & 18.1 & 26.0 & +8.0\,\checkmark & 27.4 \\
+1 busy shard & new topic & budget 2 & Take turns & 28.6 & 31.5 & +2.9\,\checkmark & 26.1 \\
+1 busy shard & new topic & budget 4 & Take turns & 28.6 & 39.2 & +10.6\,\checkmark & 36.6 \\
+1 busy shard & new topic & budget 8 & Take turns & 28.6 & 53.2 & +24.6\,\checkmark & 52.9 \\
 \midrule
-8 busy shards & steady & budget 2 & Copy vectors & 34.7 & 34.8 & +0.1 \\
-8 busy shards & steady & budget 4 & Copy vectors & 37.0 & 40.0 & +3.1\,\checkmark \\
-8 busy shards & steady & budget 8 & Copy vectors & 40.9 & 50.7 & +9.8\,\checkmark \\
-8 busy shards & new topic & budget 2 & Most-new first & 30.0 & 30.4 & +0.4 \\
-8 busy shards & new topic & budget 4 & Most-new first & 31.5 & 36.9 & +5.4\,\checkmark \\
-8 busy shards & new topic & budget 8 & Copy vectors & 35.2 & 48.9 & +13.6\,\checkmark \\
+8 busy shards & steady & budget 2 & Copy vectors & 34.7 & 34.8 & +0.1 & 37.7 \\
+8 busy shards & steady & budget 4 & Copy vectors & 37.0 & 40.0 & +3.1\,\checkmark & 42.7 \\
+8 busy shards & steady & budget 8 & Copy vectors & 40.9 & 50.7 & +9.8\,\checkmark & 52.7 \\
+8 busy shards & new topic & budget 2 & Most-new first & 30.0 & 30.4 & +0.4 & 30.3 \\
+8 busy shards & new topic & budget 4 & Most-new first & 31.5 & 36.9 & +5.4\,\checkmark & 34.1 \\
+8 busy shards & new topic & budget 8 & Copy vectors & 35.2 & 48.9 & +13.6\,\checkmark & 42.7 \\
 \bottomrule
 \end{tabular}
 \\[2pt]
-\parbox{0.9\textwidth}{\footnotesize Means over five test runs. ``Take turns'' refreshes summaries in turn; ``most-new first'' refreshes the shards with the most new passages; ``copy vectors'' sends full copies of new vectors; ``exact copies'' is our untuned version that spends half its budget on full copies. The closest-topic rows use a budget of 4 and 200 questions per round.}
+\parbox{0.9\textwidth}{\footnotesize Means over five test runs. Gains are computed before rounding, so they can differ from the difference of the rounded columns by 0.1. ``Take turns'' refreshes summaries in turn; ``most-new first'' refreshes the shards with the most new passages; ``copy vectors'' sends full copies of new vectors; ``exact copies'' is our untuned version that spends half its budget on full copies. The closest-topic rows use a budget of 4 and 200 questions per round.}
 \end{table*}
 
 \textbf{Main result.} STS+R, the version we picked before testing, beat the best rival on recent recall in 11 of 14 scenarios, even after accounting for uncertainty (Table~\ref{tab:results}). On average the gain was 6.4 percentage points, and up to 24.6. Percentage points are simply the difference between two percentages. The three misses were all at the smallest budget, where STS+R was slightly ahead but too close to rule out chance.
@@ -252,22 +253,22 @@ Closest topic & new topic & 200 q. & Exact copies & 51.2 & 56.2 & +5.0\,\checkma
 
 \textbf{The cost.} STS+R's every-round refresh spends bytes even when new data is a random mix, where a fresh summary does not help. On overall recall, which counts all ten answers and not only new ones, STS+R trailed the best rival by up to 2.5 points and stayed within one point in only nine scenarios.
 
-\textbf{The balanced version.} STS+A, which refreshes only when the sketches say it pays off, beat the best rival on recent recall in 12 scenarios and stayed within one point on overall recall in 13. Based on these results, it is the version we recommend.
+\textbf{The balanced version.} STS+A, which refreshes only when the sketches say it pays off, beat the best rival on recent recall in 12 scenarios and stayed within one point on overall recall in 13 (its recent recall is in the last column of Table~\ref{tab:results}). It gives up a little of STS+R's gain on new answers to stay close on all answers. Based on these results, it is the version we recommend.
 
-\textbf{Is it really the sketches?} After the main results, we added a control that keeps STS+R's refresh, budget split, and cutoff rule, but picks its extra searches by how close the second- and third-best shard scores are, instead of by sketches. It trailed STS+R on recent recall in all 14 scenarios, by 7.3 points on average. We also compared plain STS with an untuned version that spends half its budget on full copies of new vectors: plain STS won in all 14. At a budget of four summaries, a quarter of the budget buys 491 sketches, while half of the budget buys only 31 full copies. Many cheap pointers aimed better than a few exact ones.
+\textbf{Is it really the sketches?} After the main results, we added a control that keeps STS+R's refresh, budget split, and cutoff rule, but picks its extra searches by how close the second- and third-best shard scores are, instead of by sketches. It trailed STS+R on recent recall in all 14 scenarios, by 7.3 points on average. We also compared plain STS with an untuned version that spends half its budget on full copies of new vectors: plain STS won in all 14. At a budget of four summaries, a quarter of the budget buys 491 sketches, while half of the budget buys only 31 full copies at 1{,}544 bytes each. Many cheap pointers aimed better than a few exact ones.
 
 \section{Limitations}
 
 \begin{itemize}
 \item \textbf{Many questions per round.} At 800 questions per round, the extra searches are spread too thin, and STS+R only ties.
 \item \textbf{A whole new topic in one shard.} At the two smaller budgets, sketches alone fall behind, because one fresh summary reroutes every question about that topic. This is why the hybrids exist.
-\item \textbf{A simulator.} We used one dataset and one embedding model, and the practice runs share data with the test runs.
+\item \textbf{A simulator.} We used one collection of passages and one model for turning text into numbers, and the practice runs share data with the test runs.
 \item \textbf{Bytes, not delay.} The simulator counts bytes, not network delay, and it leaves some costs uncharged, such as the coordinator's memory and the extra work inside the shards.
 \end{itemize}
 
 \section{Conclusion and Future Work}
 
-When search is split across shards and new information keeps arriving, our results suggest that cheap pointers to new passages usually beat exact descriptions of whole shards. Back in our library: sticky notes on the new books beat rewriting every room's note. This project contributes sketch-triggered search and its two hybrids, a fair test against twelve existing methods in fourteen scenarios, and a map of where sketches pay off and where they do not.
+When search is split across shards and new information keeps arriving, our results suggest that spending most of the upkeep budget on cheap pointers to new passages usually beats spending it on rewriting whole-shard summaries. Back in our library: sticky notes on the new books beat rewriting every room's note. This project contributes sketch-triggered search and its two hybrids, a fair test against twelve existing methods in fourteen scenarios, and a map of where sketches pay off and where they do not.
 
 Future work includes testing with more new data per round, more shards and datasets, and real network delay; making the sketch checks faster; and letting sketches expire once a refreshed summary covers them.
 

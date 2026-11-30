@@ -23,7 +23,7 @@ The video file is too large for GitHub. Its captions are in [`video/captions/`](
 
 | Item | File |
 |---|---|
-| Report (IEEE format, plain-English version) | [`paper/plain/main.pdf`](paper/plain/main.pdf) (LaTeX source alongside) |
+| Report (IEEE format, plain English): "Sticky Notes, Not Rewrites: How Fifty-Byte Sketches Keep Split-Up Search Fresh" | [`paper/plain/main.pdf`](paper/plain/main.pdf) (LaTeX source alongside) |
 | Slides (rubric order) | [`slides/STS_Final_Project_Slides.pptx`](slides) |
 | Video | `STS_final_project_video_CANVAS.mp4` (kept locally, 1.3 GB), or the link above |
 | Full technical paper (optional extra) | [`paper/technical/main.pdf`](paper/technical/main.pdf) |

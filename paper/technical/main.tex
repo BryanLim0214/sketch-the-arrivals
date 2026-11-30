@@ -1,0 +1,50 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{icomma}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{cite}
+\usepackage[hyphens]{url}
+\def\UrlBreaks{\do\/\do\.\do\-}
+
+\input{generated/numbers}
+
+% This file shows the author. main_anonymous.tex builds the double-blind copy for review.
+\newif\ifanonymous
+\ifdefined\forceanonymous \anonymoustrue \fi
+
+\begin{document}
+\bstctlcite{IEEEexample:BSTcontrol}
+
+\title{Sketch the Arrivals, Not the Shards: Byte-Budgeted Freshness for Coordinator-Routed Vector Search}
+
+\ifanonymous
+\author{\IEEEauthorblockN{Anonymous Authors}}
+\else
+\author{\IEEEauthorblockN{Panhapiseth Lim}
+\IEEEauthorblockA{Department of Computer Science\\University of Texas Permian Basin\\Odessa, Texas, USA\\lim\_p65274@utpb.edu}}
+\fi
+
+\maketitle
+
+\begin{abstract}
+Large search systems split data into shards and search only a few per query. A central coordinator picks them by comparing the query with a short summary of each shard. As new passages arrive, summaries go out of date and misdirect queries about new content. Updating them costs network traffic, so we ask how a fixed budget per round can keep new passages findable. In our earlier study, no obvious choice, such as updating summaries or searching extra shards, won everywhere. We propose sketch-triggered search (STS). With a quarter of the budget, shards send tiny 50-byte sketches of their newest passages. If a sketch suggests that an unsearched shard holds a better new result, the rest of the budget pays to search it. Two versions also update whole summaries, every round (STS+R) or when the sketches predict a payoff (STS+A). In a simulator with 100,000 MS MARCO passages and 32 shards, we tested STS against 12 earlier methods in 14 settings, on runs separate from tuning. STS+R, chosen in advance, found more of the new passages in a query's top 10 than the best rival in \RNumPrimHFivePass{} of 14 settings, by \RNumPrimMeanGainPlain{} percentage points on average and up to \RNumPrimMaxGainPlain{}, but lost up to \RNumPrimMinOverallGapAbs{} points on all top-10 results. STS+A won in \RNumSTSAHFivePass{} settings and stayed within one point overall in \RNumSTSAHSixPass{}. Cheap pointers to new passages usually beat exact descriptions of whole shards, except at high query rates or when a new topic lands in one shard.
+\end{abstract}
+
+\input{sections/intro}
+\input{sections/related}
+\input{sections/system}
+\input{sections/method}
+\input{sections/setup}
+\input{sections/results}
+\input{sections/conclusion}
+
+\section*{Acknowledgment}
+Gemini (Google) drafted the original simulator, analysis code, and the earlier study's text. Claude (Anthropic) designed and implemented sketch-triggered search and its hybrids, ran the pilot and main experiments, wrote this paper's analysis and number scripts, and drafted its text; a separate Claude agent checked new citations against Crossref. All numbers come from scripts run on stored run outputs. \ifanonymous The authors take\else The author takes\fi{} responsibility for the content.
+
+\bibliographystyle{IEEEtran}
+\bibliography{bstctl,refs}
+
+\end{document}

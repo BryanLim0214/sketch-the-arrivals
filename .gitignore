@@ -5,3 +5,13 @@ __pycache__/
 data/*.npy
 data/*_ids.json
 results/
+
+# LaTeX build files
+*.aux
+*.log
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz

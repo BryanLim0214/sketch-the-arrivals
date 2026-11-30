@@ -1,0 +1,70 @@
+\begin{table*}[!t]
+\centering
+\caption{Recent Recall@10 (\%) on Evaluation Seeds $42$--$46$ (Means Over Five Seeds) and Paired Gaps of the Pre-Registered Primary Method, STS+R (pp, With $95\%$ Hierarchical-Bootstrap CIs; $^{*}$Passes the Test). Place.: Placement (Cen.: Centroid; 1-seg.: Single Segment; 8-seg.: Eight Segments). Str.: Stream (St.: Steady; NT: New-Topic). NR/AF: Never Refresh/Always Fresh (No Budget). Best Baseline: in Each Row, the Best of Ten Budgeted Baselines by Recent Recall, Chosen After the Fact (RR: Round-Robin; NC: New-Count; ES: Batch Extra Search; PV: Vector Push; EX: Exemplar Search, an Ablation Added Here and Included in the Pool). STS, STS+A: Secondary Sketch Methods. H5 Gap: STS+R Minus the Best Baseline on Recent Recall (Passes if the Lower Bound Is $> 0$). H6 Gap: STS+R Minus the Best Baseline by Overall Recall, Which Is Batch ES in $10$ of $14$ Rows (Passes if the Lower Bound Is $> -1$). $^\dagger$Not a Primary Condition.}
+\label{tab:main}
+\scriptsize
+\renewcommand{\arraystretch}{0.92}
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lllrrlrrrll@{}}
+\toprule
+\textbf{Place.} & \textbf{Str.} & \textbf{Setting} & \textbf{NR} & \textbf{AF} & \textbf{Best baseline} & \textbf{STS} & \textbf{STS+A} & \textbf{STS+R} & \textbf{H5: recent gap} & \textbf{H6: overall gap} \\
+\midrule
+\csname @@input\endcsname generated/tab_main_rows.tex
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_main.pdf}
+\caption{Recent recall@10 on evaluation seeds $42$--$46$ (means over five seeds). Panels (a, d) vary the query rate at $B = 4$ under centroid placement. Panels (b, c, e, f) vary the budget at $Q = 200$ under arrival-time placement. Refresh (DC) is the data-change rule. Under single-segment placement, every refresh rule equals always-fresh. Batch extra search (ES), the best baseline at $Q = 50$, is left out for clarity (Table~\ref{tab:main}).}
+\label{fig:main}
+\end{figure*}
+
+\section{Experimental Results}
+\label{sec:results}
+
+All \RNumMainNewRuns{} new runs finished, and every budgeted run stayed within $24{,}576 \cdot B$ bytes in every epoch. Table~\ref{tab:main} and Fig.~\ref{fig:main} give the results. Separately written code recomputed everything from the raw per-query outputs and reproduced every mean, best-baseline identity, and pass/fail verdict in Table~\ref{tab:main}.\looseness=-1
+
+\subsection{Main Result}
+\label{sec:results_main}
+
+On the primary hypothesis (H5), STS+R has higher recent recall@10 than the best budgeted baseline, with a CI above zero, in \RNumPrimHFivePass{} of the $14$ primary conditions. Its mean gap is \RNumPrimMeanGain{}~pp (range \RNumPrimMinGain{} to \RNumPrimMaxGain{}~pp). The three misses are at $B = 2$ (single-segment steady and both eight-segment streams), where the gaps are positive but their CIs include zero. The gains grow with the budget. Under eight-segment placement, for example, the new-topic gain rises from \RNumPtMThreeNTBTwo{}~pp at $B = 2$ to \RNumPtMThreeNTBEight{}~pp at $B = 8$, and the steady gain from \RNumPtMThreeStBTwo{} to \RNumPtMThreeStBEight{}~pp (Table~\ref{tab:main} gives all intervals). The largest gain, \RNumPtMTwoNTBEight{}~pp at $B = 8$ over \RNumBaseMTwoNTBEight{}, comes under single-segment new-topic placement, the one regime where refresh led in the earlier study. Under single-segment steady placement, where refresh was useless, STS+R gains \RNumPtMTwoStBEight{}~pp at $B = 8$ over \RNumBaseMTwoStBEight{}. Under centroid placement at $Q = 200$, it gains \RNumPtMOneStBFour{}~pp on steady and \RNumPtMOneNTBFour{}~pp on new-topic arrivals. STS+R also beats unbudgeted always-fresh, which sends $4$ to $16$ times more bytes, in \RNumPrimBeatsAF{} of $14$ conditions (CI above zero). At $B = 8$, STS+R exceeds oracle routing to two shards under single-segment placement, by \RNumVsORMTwoSt{}~pp on steady and \RNumVsORMTwoNT{}~pp on new-topic, and ties it under eight-segment placement (\RNumVsORMThreeSt{} and \RNumVsORMThreeNT{}~pp). Because the oracle is fixed at two shards, this reflects how far evidence-triggered fan-out reaches rather than better routing.\looseness=-1
+
+STS+R is weaker on overall recall@10 (H6) and is non-inferior in only \RNumPrimHSixPass{} of $14$ conditions (worst gap \RNumPrimMinOverallGap{}~pp). The five failures are on steady arrivals under arrival-time placement, where its one refresh per epoch rebuilds a summary over an even mix of topics, which the earlier study showed does not help routing. The refresh also takes bytes from extra searches, while the comparator, batch ES, spends its whole budget on extra searches that also find old neighbors. STS+A, which refreshes only when the sketches predict a payoff, is non-inferior in \RNumSTSAHSixPass{} of $14$ conditions (worst \RNumSTSAMinOverallGap{}~pp) and passes H5 in \RNumSTSAHFivePass{} (mean gain \RNumSTSAMeanGain{}~pp).\looseness=-1
+
+\subsection{Where the Gains Come From}
+\label{sec:results_ablation}
+
+\begin{table}[!t]
+\centering
+\caption{Sketch Variants Over the $14$ Primary Conditions (pp Versus the Best Budgeted Baseline of Each Condition; H5/H6 Pass Counts as in Table~\ref{tab:main}). STS: Sketch Share 0.25, Up to Two Extra Shards per Query, No Refresh. STS$_{x=1}$: STS With One Extra Shard per Query. STS+A: Refresh Guided by Sketches, Horizon of Four Epochs, One Extra Shard per Query. STS+A$_{10}$: Horizon of Ten Epochs, Two Extra Shards. STS+R: Refreshes the Shard With the Most New Vectors Every Epoch, Two Extra Shards.}
+\label{tab:ablation}
+\scriptsize
+\renewcommand{\arraystretch}{0.92}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{Recent recall@10}} & \multicolumn{3}{c}{\textbf{Overall recall@10}} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+\textbf{Variant} & \textbf{Mean} & \textbf{Worst} & \textbf{H5} & \textbf{Mean} & \textbf{Worst} & \textbf{H6} \\
+\midrule
+\csname @@input\endcsname generated/tab_ablation_rows.tex
+\bottomrule
+\end{tabular}
+\end{table}
+
+The sketches carry most of the gain, and refresh helps in one regime. STS alone, with no refresh, passes H5 in \RNumSTSHFivePass{} of $14$ conditions and H6 in \RNumSTSHSixPass{} (Table~\ref{tab:ablation}). It beats STS+R on recent recall in \RNumSTSbeatsSTSR{} of $14$ conditions, because STS+R's fixed refresh takes half, a quarter, or an eighth of the budget at $B = 2, 4, 8$ away from extra searches. STS fails H5 at eight-segment new-topic $B = 2$, where its CI includes zero, and loses badly only under single-segment new-topic placement at $B \le 4$. There, one refresh of the active shard re-routes every query about the new topic, which a few extra searches cannot match, and STS+R minus STS is \RNumSTSRminusSTSMTwoNT{}~pp at $B = 2, 4, 8$. STS+A finds that regime from the sketches. Under single-segment placement at $B = 2$, it refreshed \RNumSTSARefreshNTMTwoBTwo{} times in $50$ epochs on new-topic and \RNumSTSARefreshStMTwoBTwo{} times on steady (seed mean), because centers decoded from steady sketches mix all topics and lift no query. Its decisions are imperfect. It refreshed up to \RNumSTSARefreshMaxPerEpoch{} summaries per epoch under centroid new-topic placement at $Q = 800$, and it trails STS by \RNumSTSAminusSTSMThreeNTBEight{}~pp under eight-segment new-topic placement at $B = 8$. The post hoc control (Section~\ref{sec:setup}) keeps STS+R's refresh, budget split, and causal threshold, but triggers extra searches by the routing gap to the third-best shard instead of by sketches. Its no-refresh version matches online extra search to within 0.1~pp in every condition. The control \RNumControlSummary{}. STS also beats online extra search, which spends its whole budget on gap-triggered searches, in \RNumSTSvsESOPos{} of $14$ conditions (mean \RNumSTSvsESOMean{}~pp).\looseness=-1
+
+The triggered searches are productive. At $Q = 200$, each sketch-triggered extra search added on average \RNumPrecisionMin{} to \RNumPrecisionMax{} results to the final top $10$ that the base search had not returned. This observable count uses no ground truth.\looseness=-1
+
+The exemplar ablation (EX) compares compressed evidence with exact evidence. It runs the same evidence-triggered search but spends half the budget on full pushed vectors, which also serve as results, and it was not tuned. EX is the best baseline in \RNumEXBestCount{} of $14$ conditions and trails STS in \RNumSTSBeatsEX{}. At $B = 4$, STS's quarter of the budget sketches 491 arrivals, 16 times the 31 vectors that EX pushes with half the budget, so here many approximate pointers aimed better than a few exact ones.\looseness=-1
+
+The advantage also depends on the query rate. Under centroid placement, it shrinks as the number of queries per epoch grows (Fig.~\ref{fig:main}a, d). At $B = 4$, STS+R gains \RNumPtMOneStBFour{}~pp on steady arrivals at $Q = 200$. At $Q = 800$, where the same bytes buy fewer extra searches per query, it ties the best baseline (\RNumQEightHundredPtSt{}~pp steady, \RNumQEightHundredPtNT{}~pp new-topic). Even at $Q = 50$, where batch extra search can search a third shard for every query, STS+R adds \RNumQFiftyPtSt{}~pp (steady) and \RNumQFiftyPtNT{}~pp (new-topic).\looseness=-1
+
+\subsection{Costs and Refresh Rules}
+\label{sec:results_costs}
+
+Each epoch, STS+R splits its budget among sketches, one summary refresh, and extra searches. Under eight-segment placement at $B = 2, 4, 8$, it sends \RNumPrimSketchesBTwo{}, \RNumPrimSketchesBFour{}, and \RNumPrimSketchesBEight{} sketches and uses \RNumPrimSearchesBTwo{}, \RNumPrimSearchesBFour{}, and \RNumPrimSearchesBEight{} extra searches; the online threshold leaves a few unspent. At $B = 8$ (eight-segment steady), extra searches add \RNumPrimSearchLoadBEight{} (STS+R) and \RNumLoadSTSBEight{} (STS) to the 400 routed shard searches per epoch, against \RNumLoadESBEight{} for batch ES. Uncharged costs include coordinator memory for sketches ($\le 2.5$~MB) and the per-query sketch scan. Over $50$ epochs at $B = 4$, the scan raised query-step CPU from \RNumCPUQueryNRMThreeBFour{}~s (never-refresh) to \RNumCPUQueryPrimMThreeBFour{}~s in our unoptimized NumPy code. The code multiplies the sign codes as floats instead of using bit operations. The sketch store, never pruned, grows by one code per sketched arrival.\looseness=-1
+
+The choice of refresh rule moves recent recall by about a point, whereas choosing between summaries and sketches moves it by up to \RNumPrimMaxGain{}~pp. Among whole-summary rules, the earlier study found no rule clearly ahead. Data-change led under eight-segment new-topic placement. The 64-query recovered-neighbor probe lost to it, mainly through worse shard choice, and its estimates correlated less with true recovered neighbors than the plain count of new vectors. We now test ranking refreshes by that count (NC) directly. NC and data-change refresh the same shards under single-segment placement and at $B = 8$ under eight-segment placement. In the \RNumNCDCConds{} primary conditions where they can differ, NC minus data-change averages \RNumNCminusDCMean{}~pp (range \RNumNCminusDCMin{} to \RNumNCminusDCMax{}), and the number with a seed-level $t$-interval excluding zero is \RNumNCminusDCSig{}.\looseness=-1

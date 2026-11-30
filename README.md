@@ -1,51 +1,88 @@
-# Distributed Vector Search (DVS) Byte-Counted Shard Simulator
+# Sketch the Arrivals, Not the Shards
 
-Simulator, data pipeline, and test suite for the paper **"Finding New Passages in Distributed Vector Search"** (`proposal/proposal.tex`).
+**Byte-budgeted freshness for coordinator-routed vector search**
+Final project, Distributed Databases. Panhapiseth (Bryan) Lim, Department of Computer Science, The University of Texas Permian Basin. December 2, 2026.
 
-## Environment Setup
+## In one paragraph
 
-- **Simulator environment (`repo/.venv`)**: Python 3.12 virtual environment with pinned dependencies in `requirements.lock.txt` (`numpy`, `scipy`, `pandas`, `pyarrow`, `faiss-cpu`, `chroma-hnswlib` providing `hnswlib`, `scikit-learn`, `PyYAML`, `pytest`, `tqdm`).
-- **GPU embedding environment (used only once for `dvs/data.py`)**: `E:\ChronoStreamRAG-Paper\.venv\Scripts\python.exe` (`torch 2.5.1+cu121`, `sentence-transformers 5.1.2`).
+Modern search finds text by meaning. Large systems split their data into groups called *shards*. A central *coordinator* sends each question to only two of them, chosen by a short *summary* of each shard. When new passages arrive, the summaries go stale and questions about new content go to the wrong shards. Refreshing every summary costs more network data than answering every question, so upkeep gets a fixed data budget.
 
-## Repository Layout
+We propose **sketch-triggered search (STS)**. Shards send a 50-byte *sketch* of each new passage, like a sticky note on each new book instead of rewriting the room's note. The coordinator uses the sketches to decide when one extra search is worth it.
 
-- `dvs/__init__.py`: Package initialization.
-- `dvs/data.py`: Downloads official `BeIR/msmarco` corpus and queries and `BeIR/msmarco-qrels` (`train.tsv`, `dev.tsv`), samples 100,000 passages (50,000 initial + 50,000 streamed), 1,000 dev test queries, and 64 train sample queries (strictly disjoint from test queries), embeds them with `sentence-transformers/all-MiniLM-L6-v2` into unit-length `float32` 384-d vectors, and writes `.npy` arrays, `.json` ID lists, and `data/PROVENANCE.json`.
-- `dvs/shards.py`: Partitions the initial vectors into $S$ shards using `faiss.Kmeans` (or hash sharding by ID as a reference check), routes new vectors by `placement_mode="nearest_initial"` (nearest initial center, primary for M1) or `placement_mode="time_segment"` (shard $e \bmod S$ for inserts of epoch $e$, primary for M2) without data movement, and maintains each shard's `hnswlib` inner-product index (`M=16, ef_construction=200, ef=100`, single-threaded deterministic seed) and raw vectors.
-- `dvs/summary.py`: Represents each shard's $c=16$-center summary (`24,576` bytes) and builds candidate summaries via 16-center spherical `faiss.Kmeans` warm-started from the shard's published centers.
-- `dvs/coordinator.py`: Holds each shard's last published summary, scores shards for a query by maximum dot product with published centers, routes queries to the top $m$ shards, executes extra shard searches or local pushed-vector searches, and merges candidates into the final top 10 unique document IDs.
-- `dvs/bus.py`: Explicit byte accounting for every network message (`1,536`-byte vectors, `1,544`-byte pushed vectors including `8`-byte document ID, `24,576`-byte summaries, `120`-byte result lists, `1,656`-byte shard searches, `512`-byte per-shard sample cutoffs, `4`-byte per-shard refresh scores, `64 * m * 40`-byte sample search replies, and `98,304`-byte per-shard setup sample vectors reported both as setup and amortized over epochs).
-- `dvs/policies.py`: Implements all 5 refresh rules (`round_robin`, `data_change`, `recovered_neighbor`, `ql`, `ss`) with $[0, 1]$ cross-shard score scaling and arithmetic starvation cap $A = \lceil 2S / k \rceil$ epochs (`aging_mode="starvation_cap"`, keeping fixed $A = 8$ and `aging_mode="additive"` as sensitivity flags), 2 equal-bytes alternatives (`extra_search`, `push_vectors`), and 4 references (`never_refresh`, `always_fresh`, `oracle_routing`, `all_shards`).
-- `dvs/streams.py`: Generates passage arrival orders (`steady` seeded random order, Big-ANN `cluster_order` 64-cluster k-means arrival order, and `new_topic` 64-cluster partition over all 100,000 vectors with 32 initial clusters and 32 streamed clusters), `query_shift` test query selection (drawn from the dev test queries with lowest mean dot-product similarity to the 64 sample queries), and optional `bursts`.
-- `dvs/metrics.py`: Incremental exact `faiss.IndexFlatIP` ground-truth index, overall `recall@10`, `recent_recall@10` over window $W$ (excluding and counting queries with zero recent true top-10 neighbors), `missed_neighbors` on skipped shards, per-component `time.process_time()` CPU timers (with ground-truth work timed separately and excluded from method CPU), Spearman rank correlation (`NaN` when undefined, reporting `spearman_n_defined`), and paired bootstrap 95% confidence intervals.
-- `dvs/run.py`: CLI and programmatic runner that executes YAML configs and writes `epochs.parquet`, `summary.json`, and `provenance.json` under `results/<exp>/<run>/`.
-- `configs/`: Pre-registered specification (`prereg.yaml`), smoke test (`smoke.yaml`), pilot (`pilot.yaml`), and experiment configs (`exp1_steady.yaml`, `exp2_cluster_order.yaml`, `exp3_query_shift.yaml`, `exp4_sweeps.yaml`, `exp5_reference_checks.yaml`).
-- `tests/test_simulator.py`: Pytest suite verifying all required invariants.
-- `docs/DESIGN.md`: Sentence-by-sentence traceability matrix mapping `proposal/proposal.tex` to code.
-- `docs/DEVIATIONS.md`: Documented deviations from `configs/prereg.yaml` and their reasons.
+In a fair, pre-registered test across 14 scenarios on real MS MARCO data:
+- The pre-chosen version, STS+R, beat the best rival on recent recall in 11 of 14 scenarios, by +6.4 percentage points on average and up to +24.6.
+- STS+A, which refreshes only when the sketches say it pays off, is the version we recommend.
 
-## How to Run
+## Watch the video
 
-### 1. Generate Embeddings (already completed and recorded in `data/PROVENANCE.json`)
-```powershell
-& E:\ChronoStreamRAG-Paper\.venv\Scripts\python.exe -m dvs.data --data-dir data --seed 42
+**14-minute explainer video (1080p, captions burned in): https://gofile.io/d/T314TAl9**
+
+The video file is too large for GitHub. Its captions are in [`video/captions/`](video/captions). The narration uses synthetic voice clones of the presenter and of Dr. Priyanka Kumar, with permission.
+
+## What to submit on Canvas
+
+| Item | File |
+|---|---|
+| Report (IEEE format, plain-English version) | [`paper/plain/main.pdf`](paper/plain/main.pdf) (LaTeX source alongside) |
+| Slides (rubric order) | [`slides/STS_Final_Project_Slides.pptx`](slides) |
+| Video | `STS_final_project_video_CANVAS.mp4` (kept locally, 1.3 GB), or the link above |
+| Full technical paper (optional extra) | [`paper/technical/main.pdf`](paper/technical/main.pdf) |
+| Code | this repository |
+
+The report covers the course rubric:
+- title and objectives
+- a literature survey of 5 recent papers, each with its contribution, novelty, finding, relation and gap
+- a design block diagram
+- implementation, results and a code snapshot
+- limitations
+- conclusion and future work
+- 12 APA references
+
+## Repository layout
+
+```
+dvs/                 the byte-counted shard simulator (Python): shards, summaries, coordinator, message bus,
+                     refresh rules, sketches (sketch.py) and the extra-search decision (evidence.py)
+tests/               automated tests (pytest)
+configs/             experiment configs, including the pre-registration files
+                     (prereg_v3.yaml is locked before any test run; addenda are dated commits)
+analysis/            scripts that turn stored run outputs into every number in the paper
+scripts/             helper scripts for the experiment drivers
+data/                data provenance (the embeddings themselves are regenerated by dvs/data.py)
+docs/                simulator reference (SIMULATOR.md), design notes, deviations log
+paper/technical/     the full technical IEEE paper (LaTeX + PDF + number/figure scripts)
+paper/plain/         the plain-English IEEE report for the course (LaTeX + PDF)
+slides/              the presentation deck (.pptx)
+video/               the explainer video's source: narration script, two-voice Fish Audio pipeline,
+                     Remotion + react-three-fiber film, original score, captions, QA tools
 ```
 
-### 2. Run the Test Suite
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q
-```
+## Reproduce
 
-### 3. Run the Smoke Test (`S=8`, 5 epochs, 2,000 vectors subset)
-```powershell
-.\.venv\Scripts\python.exe -m dvs.run --config configs/smoke.yaml
-```
+**Simulator and results**
+- Python 3.12. Install the dependencies in `requirements.lock.txt`.
+- `python -m dvs.data --data-dir data --seed 42` downloads MS MARCO and builds the 384-number MiniLM embeddings. It needs `sentence-transformers`.
+- `python -m pytest -q` runs the test suite.
+- `python -m dvs.run --config configs/main_v3_M1.yaml` runs one experiment. The M2 and M3 configs cover the other placements.
+- `python analysis/analyze_v3.py` regenerates the paper's tables.
+- See [`docs/SIMULATOR.md`](docs/SIMULATOR.md) for every component and flag.
 
-### 4. Run Main Experiments
-```powershell
-.\.venv\Scripts\python.exe -m dvs.run --config configs/exp1_steady.yaml
-.\.venv\Scripts\python.exe -m dvs.run --config configs/exp2_cluster_order.yaml
-.\.venv\Scripts\python.exe -m dvs.run --config configs/exp3_query_shift.yaml
-.\.venv\Scripts\python.exe -m dvs.run --config configs/exp4_sweeps.yaml
-.\.venv\Scripts\python.exe -m dvs.run --config configs/exp5_reference_checks.yaml
-```
+**Papers**
+- Run `latexmk -pdf main.tex` in `paper/technical/` or `paper/plain/`. MiKTeX or TeX Live works.
+
+**Video**
+- Run `cd video/film && npm install`, then `npx remotion studio src/index.ts`.
+- Narration needs a Fish Audio key in `video/.env`, which is never committed. It also needs the voice-clone ids in the environment variables `FISH_VOICE_BRYAN` and `FISH_VOICE_PRIYANKA`.
+- `python video/narrate2.py gen auto vo_d3` generates the voice; `check` and `build` follow (see the file header).
+- The HDRI lighting file (Poly Haven `studio_small_09_2k`, CC0) goes in `video/film/public/hdri/`.
+
+## AI assistance and credits
+
+As the paper's acknowledgment states:
+- Gemini (Google) drafted the original simulator, the analysis code and the earlier study's text.
+- Claude (Anthropic) designed and implemented sketch-triggered search and its hybrids, ran the experiments, wrote the analysis scripts, and drafted the papers.
+- The video was produced with AI assistance (Claude, reviewed with Codex).
+
+All numbers come from scripts run on stored outputs. The author takes responsibility for the content.
+
+Data and tools: MS MARCO, Sentence-Transformers (MiniLM), Faiss, hnswlib, Remotion, three.js, Poly Haven (CC0), Lucide icons (ISC), Mona Sans and Martian Mono (SIL OFL).

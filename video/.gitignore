@@ -1,0 +1,9 @@
+film/node_modules/
+film/out/
+film/public/vo/
+film/public/hdri/
+vo_*/
+voice_test*/
+.env
+*.wav
+*.mp4

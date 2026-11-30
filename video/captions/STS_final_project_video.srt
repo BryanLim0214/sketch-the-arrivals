@@ -1,0 +1,1063 @@
+1
+00:00:00,550 --> 00:00:04,790
+A library has 32 rooms,
+and one clerk at the front desk.
+
+2
+00:00:04,967 --> 00:00:09,487
+The clerk can't search every room,
+so the clerk checks each room's note,
+
+3
+00:00:09,527 --> 00:00:12,107
+and sends you to the two best matches.
+
+4
+00:00:12,147 --> 00:00:15,967
+Then a pile of new books lands in room 17.
+
+5
+00:00:16,221 --> 00:00:17,541
+Its note is old.
+
+6
+00:00:17,681 --> 00:00:21,161
+Ask about something new,
+and you get sent somewhere else.
+
+7
+00:00:21,273 --> 00:00:23,473
+The answer was in the building.
+
+8
+00:00:23,720 --> 00:00:24,890
+You never saw it.
+
+9
+00:00:24,930 --> 00:00:26,910
+Nothing was wrong with the book.
+
+10
+00:00:27,072 --> 00:00:30,252
+The problem was the note
+telling you where to look.
+
+11
+00:00:30,455 --> 00:00:33,075
+So: can search find new information,
+
+12
+00:00:33,115 --> 00:00:36,195
+without sending more
+data over the network?
+
+13
+00:00:36,555 --> 00:00:40,885
+I'm Panhapiseth Lim, from The
+University of Texas Permian Basin,
+
+14
+00:00:40,944 --> 00:00:45,610
+and this is my final project:
+Sketch the Arrivals, Not the Shards.
+
+15
+00:00:45,929 --> 00:00:47,772
+Stick around: by the end,
+
+16
+00:00:47,812 --> 00:00:53,212
+you'll see why many 50-byte messages
+can beat a few 25-kilobyte ones.
+
+17
+00:00:53,302 --> 00:00:55,032
+Dr. Kumar: And I'm Doctor Kumar.
+
+18
+00:00:55,267 --> 00:00:58,747
+Lim, I'll stop you whenever
+it gets too technical.
+
+19
+00:00:59,307 --> 00:01:00,183
+Deal.
+
+20
+00:01:00,223 --> 00:01:02,863
+Now let's trade the library
+for the real thing.
+
+21
+00:01:03,105 --> 00:01:06,645
+Modern search matches meaning,
+not exact words.
+
+22
+00:01:06,967 --> 00:01:12,227
+A model turns each passage
+into a list of 384 numbers,
+
+23
+00:01:12,276 --> 00:01:13,596
+called a vector.
+
+24
+00:01:13,636 --> 00:01:16,556
+Think of it as GPS
+coordinates for meaning:
+
+25
+00:01:16,876 --> 00:01:19,036
+similar ideas land close together,
+
+26
+00:01:19,216 --> 00:01:22,146
+and a question's best answers
+are its nearest neighbors.
+
+27
+00:01:22,186 --> 00:01:27,725
+Our data is MS MARCO: real questions
+people typed into Microsoft's Bing,
+
+28
+00:01:27,765 --> 00:01:30,665
+plus web passages that answer them.
+
+29
+00:01:30,764 --> 00:01:32,544
+This map shows a sample.
+
+30
+00:01:32,704 --> 00:01:36,104
+Big systems split these points
+into groups called shards.
+
+31
+00:01:36,405 --> 00:01:39,065
+We use 32: those are the rooms.
+
+32
+00:01:39,445 --> 00:01:44,505
+A central coordinator plays the clerk,
+and searches only two shards per question.
+
+33
+00:01:44,975 --> 00:01:47,895
+To pick them,
+it keeps a summary of each shard:
+
+34
+00:01:48,089 --> 00:01:50,849
+sixteen points marking
+where its data sits.
+
+35
+00:01:51,002 --> 00:01:52,212
+That's the clerk's note.
+
+36
+00:01:52,252 --> 00:01:55,112
+It compares the question
+with every summary,
+
+37
+00:01:55,337 --> 00:02:00,337
+searches the two closest shards,
+and merges their answers into a top ten.
+
+38
+00:02:00,470 --> 00:02:02,710
+The note only helps choose a room;
+
+39
+00:02:02,980 --> 00:02:06,460
+searching inside the room
+finds the actual passages.
+
+40
+00:02:06,850 --> 00:02:11,150
+But new passages keep arriving:
+about a thousand every round.
+
+41
+00:02:11,550 --> 00:02:16,680
+A round is one cycle: new passages land,
+then 200 questions arrive.
+
+42
+00:02:16,720 --> 00:02:21,940
+Shards can search them right away, but the
+summaries still describe the old shards,
+
+43
+00:02:22,040 --> 00:02:25,320
+so questions about new content go
+to the wrong shards.
+
+44
+00:02:25,518 --> 00:02:26,898
+How do we score that?
+
+45
+00:02:26,995 --> 00:02:32,315
+Recall is the share of a question's ten
+best matches that we actually return.
+
+46
+00:02:32,425 --> 00:02:34,355
+Dr. Kumar: So it's like a test score, Lim?
+
+47
+00:02:34,549 --> 00:02:37,269
+How many of the ten best
+matches you got back?
+
+48
+00:02:37,329 --> 00:02:38,329
+Exactly.
+
+49
+00:02:38,549 --> 00:02:42,869
+And recent recall only counts answers
+that arrived in the last two rounds.
+
+50
+00:02:43,349 --> 00:02:47,269
+Four new answers, one returned: 25%.
+
+51
+00:02:47,309 --> 00:02:51,857
+So it asks: are we finding the
+good answers that just showed up?
+
+52
+00:02:51,957 --> 00:02:56,797
+Dr. Kumar: Then why not just update
+every note, every round, Lim?
+
+53
+00:02:56,867 --> 00:02:59,437
+Bytes: the data we send over the network.
+
+54
+00:02:59,598 --> 00:03:02,518
+One summary is about 25 kilobytes.
+
+55
+00:03:02,558 --> 00:03:07,138
+Refreshing all 32 costs more than
+answering all 200 questions in the round.
+
+56
+00:03:07,178 --> 00:03:12,978
+So maintenance gets a fixed allowance: the
+bytes of two, four, or eight summaries.
+
+57
+00:03:13,227 --> 00:03:15,607
+A message counter checks every method,
+
+58
+00:03:15,647 --> 00:03:18,887
+so each one has
+to decide what's worth sending.
+
+59
+00:03:19,217 --> 00:03:22,857
+So: notes go stale,
+and fresh notes cost bytes.
+
+60
+00:03:23,122 --> 00:03:25,422
+That gives this project four goals.
+
+61
+00:03:25,755 --> 00:03:29,665
+One: keep new passages findable
+within a fixed byte budget.
+
+62
+00:03:29,705 --> 00:03:35,029
+Two: spend those bytes mainly
+on new passages, not whole shards.
+
+63
+00:03:35,069 --> 00:03:38,750
+Three: test fairly,
+with the plan written first.
+
+64
+00:03:38,790 --> 00:03:42,337
+Four: show where it helps,
+and where it doesn't.
+
+65
+00:03:42,437 --> 00:03:45,987
+Dr. Kumar: Surely someone
+already fixed stale notes, Lim?
+
+66
+00:03:46,477 --> 00:03:49,287
+Five recent papers each solve part of it.
+
+67
+00:03:49,337 --> 00:03:52,597
+SPFresh keeps a large
+searchable collection fresh
+
+68
+00:03:52,637 --> 00:03:56,417
+by updating parts of it in place,
+instead of rebuilding.
+
+69
+00:03:56,629 --> 00:03:59,009
+It beat rebuilding on speed and accuracy,
+
+70
+00:03:59,049 --> 00:04:02,190
+using about one percent
+of the memory at peak.
+
+71
+00:04:02,230 --> 00:04:06,410
+But it runs on one machine,
+with no room notes to go stale.
+
+72
+00:04:06,560 --> 00:04:12,303
+DeDrift handles drift: the center points
+of each group go stale as uploads change.
+
+73
+00:04:12,441 --> 00:04:15,301
+Updating them almost
+removed the accuracy loss,
+
+74
+00:04:15,361 --> 00:04:17,971
+up to 100 times faster than a rebuild.
+
+75
+00:04:18,011 --> 00:04:20,131
+That's our problem in miniature.
+
+76
+00:04:20,431 --> 00:04:24,371
+But DeDrift's search structure
+sees every passage's numbers.
+
+77
+00:04:24,631 --> 00:04:29,371
+Our coordinator sees only summaries,
+and every update costs bytes.
+
+78
+00:04:29,691 --> 00:04:32,121
+Gottesbüren and colleagues route queries,
+
+79
+00:04:32,161 --> 00:04:36,461
+choosing rooms for questions,
+using a small sample from each shard.
+
+80
+00:04:36,551 --> 00:04:39,951
+They reach up to 1.72
+times more queries per
+
+81
+00:04:39,991 --> 00:04:43,891
+second than the best competitor,
+at 90% recall.
+
+82
+00:04:43,931 --> 00:04:46,891
+It's the closest
+vector-search work to ours.
+
+83
+00:04:46,931 --> 00:04:52,391
+But the shards and the sample are
+built once, on data that never changes.
+
+84
+00:04:52,671 --> 00:04:56,881
+LIRA learns which parts of the data
+hold a question's nearby matches,
+
+85
+00:04:56,921 --> 00:04:59,851
+so each query searches
+only where it needs to.
+
+86
+00:04:59,891 --> 00:05:02,751
+It improved the balance
+of accuracy and speed.
+
+87
+00:05:02,882 --> 00:05:05,264
+Like our coordinator,
+it picks where to search.
+
+88
+00:05:05,304 --> 00:05:08,878
+But it's trained ahead of time,
+on data that doesn't change.
+
+89
+00:05:09,058 --> 00:05:12,658
+RaBitQ compresses a vector
+to one bit per number,
+
+90
+00:05:12,698 --> 00:05:18,005
+with a proven limit on its error,
+and clearly beat the usual method.
+
+91
+00:05:18,080 --> 00:05:22,160
+We borrow its idea for the
+tiny messages you'll see soon.
+
+92
+00:05:22,280 --> 00:05:27,411
+But it was built to shrink a search
+structure, not to send network messages.
+
+93
+00:05:27,731 --> 00:05:31,551
+So among these five, freshness
+work stays inside one machine,
+
+94
+00:05:31,591 --> 00:05:34,831
+and routing work assumes
+data that never changes.
+
+95
+00:05:34,871 --> 00:05:40,052
+To our knowledge, no one had compared
+note updates, extra searches,
+
+96
+00:05:40,420 --> 00:05:45,649
+full copies of new vectors, and tiny
+sketches under one byte allowance.
+
+97
+00:05:45,953 --> 00:05:48,973
+That's the gap this project takes on.
+
+98
+00:05:49,513 --> 00:05:53,941
+Our earlier study tested the classic
+answers: refresh a few summaries,
+
+99
+00:05:54,161 --> 00:05:57,021
+send hard-to-route questions
+to a third shard,
+
+100
+00:05:57,121 --> 00:06:00,081
+or push copies of new vectors
+to the coordinator.
+
+101
+00:06:00,406 --> 00:06:02,086
+None was best everywhere.
+
+102
+00:06:02,214 --> 00:06:03,404
+But there's a mismatch.
+
+103
+00:06:03,444 --> 00:06:05,864
+A summary describes a whole shard,
+
+104
+00:06:05,984 --> 00:06:08,984
+but every miss we care
+about is one new passage.
+
+105
+00:06:09,384 --> 00:06:12,826
+So point at the arrivals instead:
+in library terms,
+
+106
+00:06:12,926 --> 00:06:17,056
+sticky notes on the new books, instead
+of rewriting the whole room's note.
+
+107
+00:06:17,096 --> 00:06:22,176
+You don't need a whole new description
+of a room to flag one promising book.
+
+108
+00:06:22,713 --> 00:06:25,593
+Sketch the arrivals, not the shards.
+
+109
+00:06:25,883 --> 00:06:26,937
+Dr. Kumar: Hold on, Lim.
+
+110
+00:06:26,977 --> 00:06:29,317
+What exactly is a sketch?
+
+111
+00:06:29,357 --> 00:06:32,237
+A tiny fingerprint of one new passage.
+
+112
+00:06:32,427 --> 00:06:36,369
+First, the shard rotates the vector
+at random, like shuffling it.
+
+113
+00:06:36,409 --> 00:06:40,209
+Every machine builds that same
+rotation from one shared number,
+
+114
+00:06:40,409 --> 00:06:42,849
+a seed, so it never has to be sent.
+
+115
+00:06:42,889 --> 00:06:49,094
+Then it records only whether each number
+is positive or negative: one bit each.
+
+116
+00:06:49,268 --> 00:06:53,707
+48 bytes, plus a 2-byte
+scale number: 50 bytes.
+
+117
+00:06:53,869 --> 00:06:57,349
+That's nearly five hundred
+times smaller than a summary.
+
+118
+00:06:57,389 --> 00:07:01,449
+From a sketch alone, the coordinator
+can roughly estimate a match.
+
+119
+00:07:01,615 --> 00:07:06,215
+The sketch is a clue about where
+to look, not the passage we return.
+
+120
+00:07:06,400 --> 00:07:09,120
+In a test with 20,000 new passages,
+
+121
+00:07:09,360 --> 00:07:14,760
+the top estimate was a true
+top-ten match for 98% of questions.
+
+122
+00:07:15,040 --> 00:07:19,090
+The design is called
+sketch-triggered search: STS.
+
+123
+00:07:19,199 --> 00:07:23,519
+Each round, a quarter of the budget goes
+to sketches of the newest passages.
+
+124
+00:07:23,879 --> 00:07:28,499
+At a budget of four summaries,
+that's 491 sketches:
+
+125
+00:07:28,779 --> 00:07:31,369
+about half of each round's new passages.
+
+126
+00:07:31,409 --> 00:07:33,709
+The rest pays for extra searches.
+
+127
+00:07:33,917 --> 00:07:36,597
+A question first searches
+its usual two shards,
+
+128
+00:07:36,717 --> 00:07:39,387
+and the score of its
+tenth-best answer sets the bar.
+
+129
+00:07:39,427 --> 00:07:43,487
+Only a passage that beats that
+bar can change the top ten.
+
+130
+00:07:43,767 --> 00:07:46,147
+So, for every shard it skipped,
+
+131
+00:07:46,227 --> 00:07:50,667
+the coordinator estimates how far that
+shard's best sketch beats the bar.
+
+132
+00:07:50,707 --> 00:07:52,767
+The strongest get an extra search,
+
+133
+00:07:52,927 --> 00:07:56,367
+up to two per question,
+if their lead clears a cutoff,
+
+134
+00:07:56,467 --> 00:08:00,207
+set from last round so the extra
+searches last the whole round.
+
+135
+00:08:00,360 --> 00:08:02,820
+STS never sees the true answers.
+
+136
+00:08:03,100 --> 00:08:08,885
+We also built two hybrids:
+STS plus R and STS plus A.
+
+137
+00:08:09,015 --> 00:08:10,945
+Dr. Kumar: Plus R, plus A?
+
+138
+00:08:10,985 --> 00:08:12,710
+What's the difference, Lim?
+
+139
+00:08:12,770 --> 00:08:15,830
+Both add note refreshes
+on top of the sketches.
+
+140
+00:08:16,079 --> 00:08:19,899
+STS plus R refreshes
+one summary every round,
+
+141
+00:08:19,939 --> 00:08:23,479
+no matter what: the shard
+with the most new passages.
+
+142
+00:08:23,862 --> 00:08:27,082
+STS plus A refreshes
+only when the sketches
+
+143
+00:08:27,122 --> 00:08:29,662
+say it will save more than it costs.
+
+144
+00:08:30,352 --> 00:08:32,912
+Now, the implementation, in Python.
+
+145
+00:08:33,189 --> 00:08:38,065
+Faiss, a search toolkit, builds the shards
+and the answer key we grade against,
+
+146
+00:08:38,252 --> 00:08:43,102
+and each shard runs a fast
+search structure called HNSW.
+
+147
+00:08:43,142 --> 00:08:45,682
+A message bus counts
+every maintenance byte,
+
+148
+00:08:45,722 --> 00:08:48,462
+and stops any method that overspends.
+
+149
+00:08:48,654 --> 00:08:52,992
+Here's the real sketch code: rotate,
+keep the signs, keep one scale.
+
+150
+00:08:53,032 --> 00:08:55,128
+And here's the decision rule.
+
+151
+00:08:55,283 --> 00:08:58,183
+29 automated tests check the pieces.
+
+152
+00:08:58,483 --> 00:09:01,223
+Here's plain STS in a real run.
+
+153
+00:09:01,383 --> 00:09:02,383
+Round 19.
+
+154
+00:09:02,595 --> 00:09:07,009
+A real question: how long does chicken
+tortilla soup last in the fridge?
+
+155
+00:09:07,203 --> 00:09:10,303
+All ten of its true
+answers came in this round.
+
+156
+00:09:10,386 --> 00:09:14,886
+Its usual route goes to shards one
+and ten, which hold none of them.
+
+157
+00:09:14,926 --> 00:09:21,206
+But sketches from shards 30 and 31 beat
+the bar by enough to clear the cutoff.
+
+158
+00:09:21,414 --> 00:09:25,294
+Two extra searches later,
+nine of the ten are back.
+
+159
+00:09:25,510 --> 00:09:29,813
+Recent recall: 0% before, ninety after.
+
+160
+00:09:30,203 --> 00:09:33,113
+To test it fairly, we built 14 scenarios.
+
+161
+00:09:33,413 --> 00:09:37,063
+In two, each new passage joins
+the shard with the closest topic.
+
+162
+00:09:37,103 --> 00:09:41,692
+In 12, new passages pour into one
+or eight busy shards,
+
+163
+00:09:41,732 --> 00:09:46,332
+as a steady mix or a brand-new topic,
+at three budgets.
+
+164
+00:09:46,772 --> 00:09:50,002
+12 methods from our earlier
+study return unchanged.
+
+165
+00:09:50,042 --> 00:09:53,442
+We tuned STS on two practice runs,
+
+166
+00:09:53,522 --> 00:09:58,486
+then locked the rules before five separate
+test runs, like calling your shot.
+
+167
+00:09:58,526 --> 00:10:03,817
+And in each scenario, STS faces
+whichever rival did best there,
+
+168
+00:10:03,933 --> 00:10:07,053
+picked after the fact,
+which favors the rivals.
+
+169
+00:10:07,753 --> 00:10:12,848
+STS plus R, the version we picked
+before testing, beat the best rival
+
+170
+00:10:12,888 --> 00:10:18,603
+on recent recall in 11 of 14 scenarios,
+even after accounting for uncertainty.
+
+171
+00:10:18,643 --> 00:10:23,283
+On average the gain was 6.4
+percentage points of recent recall,
+
+172
+00:10:23,323 --> 00:10:26,443
+and up to 24.6.
+
+173
+00:10:26,513 --> 00:10:30,233
+Percentage points are just the
+difference between two percentages.
+
+174
+00:10:30,473 --> 00:10:33,283
+Dr. Kumar: Lim,
+is twenty-four points a lot?
+
+175
+00:10:33,323 --> 00:10:38,083
+In that best case, a new topic lands
+in one shard at the biggest budget.
+
+176
+00:10:38,215 --> 00:10:41,567
+The best rival reaches 28.6%.
+
+177
+00:10:41,607 --> 00:10:46,722
+STS plus R reaches 53.2: nearly double.
+
+178
+00:10:46,994 --> 00:10:48,894
+Fewer new answers slip past.
+
+179
+00:10:48,934 --> 00:10:52,014
+The three misses, all
+at the smallest budget,
+
+180
+00:10:52,114 --> 00:10:55,714
+were slightly ahead,
+but too close to rule out chance.
+
+181
+00:10:56,314 --> 00:10:59,314
+And remember updating
+every note, every round?
+
+182
+00:10:59,605 --> 00:11:03,945
+STS plus R beat that too, in 13 of 14,
+
+183
+00:11:03,985 --> 00:11:07,105
+on a quarter to a sixteenth of the bytes.
+
+184
+00:11:07,425 --> 00:11:08,405
+But there's a cost.
+
+185
+00:11:08,445 --> 00:11:13,229
+Its every-round refresh spends bytes
+even when new data is a random mix,
+
+186
+00:11:13,269 --> 00:11:14,989
+where a fresh note doesn't help.
+
+187
+00:11:15,029 --> 00:11:20,930
+On overall recall, counting all ten
+answers, STS plus R trailed the best rival
+
+188
+00:11:20,970 --> 00:11:22,770
+by up to 2.5 points,
+
+189
+00:11:22,810 --> 00:11:26,710
+and held within one point
+in only nine scenarios.
+
+190
+00:11:27,240 --> 00:11:29,580
+STS plus A is more balanced.
+
+191
+00:11:29,620 --> 00:11:33,080
+It beat the best rival
+on recent recall in 12 scenarios,
+
+192
+00:11:33,120 --> 00:11:36,600
+and stayed within one point overall in 13.
+
+193
+00:11:36,869 --> 00:11:40,069
+Based on these results,
+that's the version we recommend.
+
+194
+00:11:40,269 --> 00:11:44,829
+It keeps the gains on recent answers,
+while staying close on the full set.
+
+195
+00:11:44,969 --> 00:11:46,809
+Dr. Kumar: Lim, quick question.
+
+196
+00:11:46,964 --> 00:11:49,724
+You also added extra searches.
+
+197
+00:11:50,094 --> 00:11:52,714
+How do you know the gain
+comes from the sketches,
+
+198
+00:11:52,754 --> 00:11:55,694
+and not just from searching more?
+
+199
+00:11:55,804 --> 00:11:56,804
+Good question.
+
+200
+00:11:56,861 --> 00:11:59,201
+After the main results,
+we added a control,
+
+201
+00:11:59,241 --> 00:12:01,701
+a test built to check exactly that:
+
+202
+00:12:01,750 --> 00:12:05,110
+same refresh,
+same budget split and cutoff rule,
+
+203
+00:12:05,210 --> 00:12:08,370
+but it picks its extra searches
+by how close the second-
+
+204
+00:12:08,410 --> 00:12:11,863
+and third-best shard scores are,
+not by sketches.
+
+205
+00:12:11,903 --> 00:12:17,443
+It trailed STS plus R
+on recent recall in all 14 scenarios,
+
+206
+00:12:17,483 --> 00:12:20,099
+by 7.3 points on average.
+
+207
+00:12:20,139 --> 00:12:25,579
+And plain STS beat an untuned
+version that spends half its budget
+
+208
+00:12:25,619 --> 00:12:29,739
+on full copies of new vectors, in all 14.
+
+209
+00:12:30,010 --> 00:12:34,230
+Many cheap pointers aimed
+better than a few exact ones.
+
+210
+00:12:34,440 --> 00:12:36,780
+Dr. Kumar: So when doesn't it help, Lim?
+
+211
+00:12:36,930 --> 00:12:38,790
+At 800 questions per round,
+
+212
+00:12:38,830 --> 00:12:43,750
+extra searches spread too thin,
+and STS plus R only ties.
+
+213
+00:12:43,940 --> 00:12:48,554
+When one shard swallows a whole new topic,
+at the two smaller budgets,
+
+214
+00:12:48,594 --> 00:12:53,704
+sketches alone fall behind, because one
+refresh reroutes every question about it.
+
+215
+00:12:53,744 --> 00:12:55,744
+That's why the hybrids matter.
+
+216
+00:12:56,018 --> 00:13:00,706
+And this is a simulator,
+a model of a real system: one dataset,
+
+217
+00:13:00,966 --> 00:13:05,736
+one model for turning text into numbers,
+and practice runs that share its data.
+
+218
+00:13:05,776 --> 00:13:10,936
+It counts bytes, not network delay,
+and leaves some costs uncharged,
+
+219
+00:13:11,096 --> 00:13:13,856
+like coordinator memory
+and extra shard work.
+
+220
+00:13:14,496 --> 00:13:16,626
+Dr. Kumar: So, Lim, in one sentence?
+
+221
+00:13:16,966 --> 00:13:22,216
+Cheap pointers to new passages usually
+beat exact descriptions of whole shards.
+
+222
+00:13:22,712 --> 00:13:24,472
+Back in our library: sticky notes
+
+223
+00:13:24,512 --> 00:13:27,592
+on the new books beat
+rewriting every room's note.
+
+224
+00:13:27,632 --> 00:13:31,572
+This project contributes
+sketch-triggered search and its hybrids,
+
+225
+00:13:31,932 --> 00:13:36,612
+a fair 14-scenario test,
+and a map of where sketches pay off.
+
+226
+00:13:36,842 --> 00:13:42,522
+Next: more new data per round, more shards
+and datasets, and real network delay.
+
+227
+00:13:42,862 --> 00:13:47,742
+Also faster sketch checks, and sketches
+that expire once a refresh covers them.
+
+228
+00:13:48,062 --> 00:13:49,602
+Thank you so much for watching.
+
+229
+00:13:49,652 --> 00:13:50,652
+Dr. Kumar: Thanks, Lim.
+

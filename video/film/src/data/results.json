@@ -1,0 +1,452 @@
+[
+ {
+  "place": "Cen.",
+  "stream": "St.",
+  "setting": "Q=50^dagger",
+  "primary": false,
+  "NR": 71.6,
+  "AF": 72.4,
+  "best": "ES",
+  "bestVal": 79.8,
+  "STS": 85.5,
+  "STSA": 84.0,
+  "STSR": 83.7,
+  "h5": {
+   "gap": 3.9,
+   "lo": 2.3,
+   "hi": 5.6,
+   "pass": true
+  },
+  "h6": {
+   "gap": -1.7,
+   "lo": -2.1,
+   "hi": -1.3,
+   "pass": false
+  }
+ },
+ {
+  "place": "Cen.",
+  "stream": "St.",
+  "setting": "Q=200",
+  "primary": true,
+  "NR": 70.3,
+  "AF": 70.8,
+  "best": "ES",
+  "bestVal": 73.2,
+  "STS": 78.4,
+  "STSA": 78.4,
+  "STSR": 76.3,
+  "h5": {
+   "gap": 3.1,
+   "lo": 2.4,
+   "hi": 3.8,
+   "pass": true
+  },
+  "h6": {
+   "gap": -0.5,
+   "lo": -0.8,
+   "hi": -0.3,
+   "pass": true
+  }
+ },
+ {
+  "place": "Cen.",
+  "stream": "St.",
+  "setting": "Q=800^dagger",
+  "primary": false,
+  "NR": 69.8,
+  "AF": 70.4,
+  "best": "PV",
+  "bestVal": 71.7,
+  "STS": 72.8,
+  "STSA": 72.9,
+  "STSR": 72.0,
+  "h5": {
+   "gap": 0.3,
+   "lo": -0.0,
+   "hi": 0.6,
+   "pass": false
+  },
+  "h6": {
+   "gap": 0.0,
+   "lo": -0.3,
+   "hi": 0.3,
+   "pass": true
+  }
+ },
+ {
+  "place": "Cen.",
+  "stream": "NT",
+  "setting": "Q=50^dagger",
+  "primary": false,
+  "NR": 44.9,
+  "AF": 48.4,
+  "best": "ES",
+  "bestVal": 56.2,
+  "STS": 70.2,
+  "STSA": 66.5,
+  "STSR": 66.8,
+  "h5": {
+   "gap": 10.5,
+   "lo": 8.0,
+   "hi": 13.3,
+   "pass": true
+  },
+  "h6": {
+   "gap": -1.3,
+   "lo": -1.7,
+   "hi": -0.9,
+   "pass": false
+  }
+ },
+ {
+  "place": "Cen.",
+  "stream": "NT",
+  "setting": "Q=200",
+  "primary": true,
+  "NR": 46.4,
+  "AF": 48.7,
+  "best": "EX",
+  "bestVal": 51.2,
+  "STS": 57.7,
+  "STSA": 55.3,
+  "STSR": 56.2,
+  "h5": {
+   "gap": 5.0,
+   "lo": 3.9,
+   "hi": 6.1,
+   "pass": true
+  },
+  "h6": {
+   "gap": -0.0,
+   "lo": -0.2,
+   "hi": 0.2,
+   "pass": true
+  }
+ },
+ {
+  "place": "Cen.",
+  "stream": "NT",
+  "setting": "Q=800^dagger",
+  "primary": false,
+  "NR": 46.8,
+  "AF": 49.1,
+  "best": "PV",
+  "bestVal": 50.5,
+  "STS": 50.5,
+  "STSA": 48.6,
+  "STSR": 50.4,
+  "h5": {
+   "gap": -0.1,
+   "lo": -0.6,
+   "hi": 0.3,
+   "pass": false
+  },
+  "h6": {
+   "gap": 0.1,
+   "lo": -0.1,
+   "hi": 0.3,
+   "pass": true
+  }
+ },
+ {
+  "place": "1-seg.",
+  "stream": "St.",
+  "setting": "B=2",
+  "primary": true,
+  "NR": 6.3,
+  "AF": 7.9,
+  "best": "PV",
+  "bestVal": 9.3,
+  "STS": 11.7,
+  "STSA": 11.6,
+  "STSR": 9.7,
+  "h5": {
+   "gap": 0.4,
+   "lo": -0.2,
+   "hi": 1.0,
+   "pass": false
+  },
+  "h6": {
+   "gap": -2.5,
+   "lo": -2.6,
+   "hi": -2.3,
+   "pass": false
+  }
+ },
+ {
+  "place": "1-seg.",
+  "stream": "St.",
+  "setting": "B=4",
+  "primary": true,
+  "NR": 6.3,
+  "AF": 7.9,
+  "best": "PV",
+  "bestVal": 12.2,
+  "STS": 16.5,
+  "STSA": 16.6,
+  "STSR": 15.2,
+  "h5": {
+   "gap": 2.9,
+   "lo": 2.0,
+   "hi": 3.9,
+   "pass": true
+  },
+  "h6": {
+   "gap": -2.4,
+   "lo": -2.6,
+   "hi": -2.2,
+   "pass": false
+  }
+ },
+ {
+  "place": "1-seg.",
+  "stream": "St.",
+  "setting": "B=8",
+  "primary": true,
+  "NR": 6.3,
+  "AF": 7.9,
+  "best": "PV",
+  "bestVal": 18.1,
+  "STS": 27.4,
+  "STSA": 27.4,
+  "STSR": 26.0,
+  "h5": {
+   "gap": 8.0,
+   "lo": 7.0,
+   "hi": 8.9,
+   "pass": true
+  },
+  "h6": {
+   "gap": -1.8,
+   "lo": -2.0,
+   "hi": -1.6,
+   "pass": false
+  }
+ },
+ {
+  "place": "1-seg.",
+  "stream": "NT",
+  "setting": "B=2",
+  "primary": true,
+  "NR": 6.0,
+  "AF": 28.6,
+  "best": "RR",
+  "bestVal": 28.6,
+  "STS": 14.4,
+  "STSA": 26.1,
+  "STSR": 31.5,
+  "h5": {
+   "gap": 2.9,
+   "lo": 2.4,
+   "hi": 3.3,
+   "pass": true
+  },
+  "h6": {
+   "gap": 0.6,
+   "lo": 0.6,
+   "hi": 0.6,
+   "pass": true
+  }
+ },
+ {
+  "place": "1-seg.",
+  "stream": "NT",
+  "setting": "B=4",
+  "primary": true,
+  "NR": 6.0,
+  "AF": 28.6,
+  "best": "RR",
+  "bestVal": 28.6,
+  "STS": 22.1,
+  "STSA": 36.6,
+  "STSR": 39.2,
+  "h5": {
+   "gap": 10.6,
+   "lo": 9.7,
+   "hi": 11.5,
+   "pass": true
+  },
+  "h6": {
+   "gap": 2.5,
+   "lo": 2.4,
+   "hi": 2.7,
+   "pass": true
+  }
+ },
+ {
+  "place": "1-seg.",
+  "stream": "NT",
+  "setting": "B=8",
+  "primary": true,
+  "NR": 6.0,
+  "AF": 28.6,
+  "best": "RR",
+  "bestVal": 28.6,
+  "STS": 37.4,
+  "STSA": 52.9,
+  "STSR": 53.2,
+  "h5": {
+   "gap": 24.6,
+   "lo": 23.5,
+   "hi": 25.7,
+   "pass": true
+  },
+  "h6": {
+   "gap": 5.9,
+   "lo": 5.7,
+   "hi": 6.2,
+   "pass": true
+  }
+ },
+ {
+  "place": "8-seg.",
+  "stream": "St.",
+  "setting": "B=2",
+  "primary": true,
+  "NR": 32.6,
+  "AF": 33.7,
+  "best": "PV",
+  "bestVal": 34.7,
+  "STS": 37.6,
+  "STSA": 37.7,
+  "STSR": 34.8,
+  "h5": {
+   "gap": 0.1,
+   "lo": -0.4,
+   "hi": 0.6,
+   "pass": false
+  },
+  "h6": {
+   "gap": -1.4,
+   "lo": -1.5,
+   "hi": -1.2,
+   "pass": false
+  }
+ },
+ {
+  "place": "8-seg.",
+  "stream": "St.",
+  "setting": "B=4",
+  "primary": true,
+  "NR": 32.6,
+  "AF": 33.7,
+  "best": "PV",
+  "bestVal": 37.0,
+  "STS": 42.4,
+  "STSA": 42.7,
+  "STSR": 40.0,
+  "h5": {
+   "gap": 3.1,
+   "lo": 2.3,
+   "hi": 3.8,
+   "pass": true
+  },
+  "h6": {
+   "gap": -1.4,
+   "lo": -1.5,
+   "hi": -1.2,
+   "pass": false
+  }
+ },
+ {
+  "place": "8-seg.",
+  "stream": "St.",
+  "setting": "B=8",
+  "primary": true,
+  "NR": 32.6,
+  "AF": 33.7,
+  "best": "PV",
+  "bestVal": 40.9,
+  "STS": 53.1,
+  "STSA": 52.7,
+  "STSR": 50.7,
+  "h5": {
+   "gap": 9.8,
+   "lo": 8.9,
+   "hi": 10.8,
+   "pass": true
+  },
+  "h6": {
+   "gap": -0.8,
+   "lo": -0.9,
+   "hi": -0.6,
+   "pass": true
+  }
+ },
+ {
+  "place": "8-seg.",
+  "stream": "NT",
+  "setting": "B=2",
+  "primary": true,
+  "NR": 24.9,
+  "AF": 31.6,
+  "best": "NC",
+  "bestVal": 30.0,
+  "STS": 30.9,
+  "STSA": 30.3,
+  "STSR": 30.4,
+  "h5": {
+   "gap": 0.4,
+   "lo": -0.3,
+   "hi": 1.1,
+   "pass": false
+  },
+  "h6": {
+   "gap": 0.4,
+   "lo": 0.2,
+   "hi": 0.6,
+   "pass": true
+  }
+ },
+ {
+  "place": "8-seg.",
+  "stream": "NT",
+  "setting": "B=4",
+  "primary": true,
+  "NR": 24.9,
+  "AF": 31.6,
+  "best": "NC",
+  "bestVal": 31.5,
+  "STS": 36.8,
+  "STSA": 34.1,
+  "STSR": 36.9,
+  "h5": {
+   "gap": 5.4,
+   "lo": 4.0,
+   "hi": 6.8,
+   "pass": true
+  },
+  "h6": {
+   "gap": 1.2,
+   "lo": 0.8,
+   "hi": 1.7,
+   "pass": true
+  }
+ },
+ {
+  "place": "8-seg.",
+  "stream": "NT",
+  "setting": "B=8",
+  "primary": true,
+  "NR": 24.9,
+  "AF": 31.6,
+  "best": "PV",
+  "bestVal": 35.2,
+  "STS": 48.2,
+  "STSA": 42.7,
+  "STSR": 48.9,
+  "h5": {
+   "gap": 13.6,
+   "lo": 12.2,
+   "hi": 15.1,
+   "pass": true
+  },
+  "h6": {
+   "gap": 2.0,
+   "lo": 1.7,
+   "hi": 2.3,
+   "pass": true
+  }
+ }
+]

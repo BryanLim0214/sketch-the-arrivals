@@ -1,0 +1,114 @@
+{
+ "epoch": 19,
+ "q": 64,
+ "query_id": 251172,
+ "query": "how long does chicken tortilla soup last in fridge",
+ "tau": 0.3036191463470459,
+ "theta": 0.1371782422065735,
+ "allowed": 44,
+ "used_before": 5,
+ "chosen": [
+  30,
+  31
+ ],
+ "base_shards": [
+  1,
+  10
+ ],
+ "margins": [
+  -0.1144,
+  -0.0158,
+  -0.0706,
+  -0.0541,
+  -0.0339,
+  -0.1153,
+  -0.2038,
+  -0.0478,
+  -0.0967,
+  -0.0715,
+  0.0244,
+  -0.1503,
+  0.0379,
+  -0.092,
+  -0.1283,
+  -0.0945,
+  -0.0638,
+  -0.0614,
+  -0.0953,
+  -0.0062,
+  -0.1146,
+  -0.0336,
+  -0.1165,
+  0.0121,
+  -0.0234,
+  0.1354,
+  0.0279,
+  0.127,
+  -0.0173,
+  -0.1455,
+  0.2451,
+  0.2413
+ ],
+ "gt": [
+  {
+   "id": 6168521,
+   "epoch": 19,
+   "shard": 31,
+   "returned": true
+  },
+  {
+   "id": 7911125,
+   "epoch": 19,
+   "shard": 30,
+   "returned": true
+  },
+  {
+   "id": 278033,
+   "epoch": 19,
+   "shard": 25,
+   "returned": false
+  },
+  {
+   "id": 8811191,
+   "epoch": 19,
+   "shard": 31,
+   "returned": true
+  },
+  {
+   "id": 8474855,
+   "epoch": 19,
+   "shard": 31,
+   "returned": true
+  },
+  {
+   "id": 2400135,
+   "epoch": 19,
+   "shard": 30,
+   "returned": true
+  },
+  {
+   "id": 1241256,
+   "epoch": 19,
+   "shard": 31,
+   "returned": true
+  },
+  {
+   "id": 5802350,
+   "epoch": 19,
+   "shard": 31,
+   "returned": true
+  },
+  {
+   "id": 3112492,
+   "epoch": 19,
+   "shard": 31,
+   "returned": true
+  },
+  {
+   "id": 8272706,
+   "epoch": 19,
+   "shard": 31,
+   "returned": true
+  }
+ ]
+}
